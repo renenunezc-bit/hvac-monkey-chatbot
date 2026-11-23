@@ -239,6 +239,7 @@ document.getElementById("unicorn").addEventListener("pointerdown", (ev) => {
 // ---------------------------------------------------------------------------
 let holdTimer = null, gateAnswer = 0;
 const gear = document.getElementById("gear");
+gear.addEventListener("contextmenu", (e) => e.preventDefault());
 gear.addEventListener("pointerdown", () => {
   gear.classList.add("holding");
   holdTimer = setTimeout(() => { gear.classList.remove("holding"); openGate(); }, 2000);
@@ -350,27 +351,50 @@ window.onSoundPicked = function (name) {
 // Browser preview mock (not used on the device)
 // ---------------------------------------------------------------------------
 function makeBrowserMock() {
-  let ringing = false, snoozeUntil = 0, ctx = null, beepTimer = null;
+  // Browser version (phone/computer preview). The alarm only rings while this page is open.
+  let ringing = false, snoozeUntil = 0, ctx = null, beepTimer = null, song = null, songUrl = null, firedAt = 0;
   const store = {
     get() { try { return localStorage.getItem("unicornSettings"); } catch (e) { return null; } },
-    set(v) { try { localStorage.setItem("unicornSettings", v); } catch (e) { /* preview only */ } },
+    set(v) { try { localStorage.setItem("unicornSettings", v); } catch (e) { /* not saved */ } },
   };
-  function beep() {
-    try {
-      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      [523, 659, 784, 1047].forEach((f, i) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
-        const t = ctx.currentTime + i * 0.18;
-        g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-        o.start(t); o.stop(t + 0.5);
-      });
-    } catch (e) { /* no audio */ }
+  function audioCtx() {
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
+    return ctx;
   }
-  function stopBeep() { clearInterval(beepTimer); beepTimer = null; }
+  // Unlock audio + keep the screen awake after the first tap (browsers require a tap first).
+  document.addEventListener("pointerdown", () => {
+    audioCtx();
+    try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch (e) { /* optional */ }
+  }, { passive: true });
+  function beep() {
+    const c = audioCtx(); if (!c) return;
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+      const t = c.currentTime + i * 0.2;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+      o.start(t); o.stop(t + 0.7);
+    });
+  }
+  function startSound(loop) {
+    stopSound();
+    if (settings.sound === "custom" && songUrl) {
+      song = new Audio(songUrl); song.loop = loop; song.volume = settings.volume / 100;
+      song.play().catch(() => {});
+      if (!loop) setTimeout(stopSound, 12000);
+    } else {
+      beep();
+      if (loop) beepTimer = setInterval(beep, 1700);
+    }
+  }
+  function stopSound() {
+    clearInterval(beepTimer); beepTimer = null;
+    if (song) { song.pause(); song = null; }
+  }
   function nextRegular(after) {
     let s; try { s = JSON.parse(store.get()); } catch (e) { s = null; }
-    if (!s) return 0;
+    if (!s || !Array.isArray(s.days)) return 0;
     for (let off = 0; off <= 7; off++) {
       const d = new Date(after); d.setDate(d.getDate() + off);
       const day = s.days[d.getDay()];
@@ -381,25 +405,52 @@ function makeBrowserMock() {
     }
     return 0;
   }
+  function nextAlarm() {
+    const now = Date.now();
+    const cands = [nextRegular(now), snoozeUntil > now ? snoozeUntil : 0].filter(Boolean);
+    return cands.length ? Math.min(...cands) : 0;
+  }
+  function ring() { ringing = true; startSound(true); window.onAlarmRing(); }
+  // Check every few seconds whether it's alarm time.
+  let armed = nextAlarm();
+  setInterval(() => {
+    const now = Date.now();
+    if (armed && now >= armed && now - armed < 120000 && firedAt !== armed && !ringing) { firedAt = armed; snoozeUntil = 0; ring(); }
+    armed = nextAlarm();
+  }, 3000);
+
+  const picker = document.createElement("input");
+  picker.type = "file"; picker.accept = "audio/*"; picker.hidden = true;
+  document.body.appendChild(picker);
+  picker.addEventListener("change", () => {
+    const f = picker.files && picker.files[0];
+    if (!f) return;
+    if (songUrl) URL.revokeObjectURL(songUrl);
+    songUrl = URL.createObjectURL(f);
+    window.onSoundPicked(f.name);
+  });
+
   return {
     getSettings: () => store.get(),
-    saveSettings: (json) => store.set(json),
-    getNextAlarm: () => {
-      const now = Date.now();
-      const r = nextRegular(now);
-      const cands = [r, snoozeUntil > now ? snoozeUntil : 0].filter(Boolean);
-      return String(cands.length ? Math.min(...cands) : 0);
-    },
+    saveSettings: (json) => { store.set(json); armed = 0; },
+    getNextAlarm: () => String(nextAlarm()),
     isRinging: () => ringing,
-    stopAlarm: () => { ringing = false; snoozeUntil = 0; stopBeep(); },
-    snooze: () => { ringing = false; stopBeep(); snoozeUntil = Date.now() + settings.snoozeMin * 60000; },
+    stopAlarm: () => { ringing = false; snoozeUntil = 0; stopSound(); },
+    snooze: () => { ringing = false; stopSound(); snoozeUntil = Date.now() + settings.snoozeMin * 60000; },
     setBrightness: () => {},
-    pickSound: () => alert("On the Echo Show this opens the file picker so you can choose a song."),
-    previewSound: () => beep(),
-    stopPreview: () => {},
-    testAlarm: () => { ringing = true; beep(); beepTimer = setInterval(beep, 1500); window.onAlarmRing(); },
-    openAndroidSettings: () => alert("On the Echo Show this opens Android settings."),
+    pickSound: () => picker.click(),
+    previewSound: () => startSound(false),
+    stopPreview: () => { if (!ringing) stopSound(); },
+    testAlarm: () => ring(),
+    openAndroidSettings: () => toast("This button opens Android settings on the Echo Show."),
   };
+}
+
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
 }
 
 // ---------------------------------------------------------------------------
@@ -414,6 +465,7 @@ if (native.isRinging()) window.onAlarmRing();
 (function previewParams() {
   const p = new URLSearchParams(location.search);
   if (window.Android) return;
+  setTimeout(() => toast("Tap the screen once to turn on sound. Keep this page open for the alarm."), 800);
   if (p.get("mode")) { const m = p.get("mode"); computeMode = () => m; mode = ""; tick(); }
   if (p.get("ring")) window.onAlarmRing();
   if (p.get("settings")) openSettings();

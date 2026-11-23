@@ -159,3 +159,34 @@ body.mode-sleep .squishy { animation-duration: 5s; opacity: .55; }
 small { color: #9a5a85; }
 
 .hidden { display: none !important; }
+
+#gear { touch-action: none; -webkit-touch-callout: none; }
+.toast { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); z-index: 60; max-width: 90vw;
+  background: #3b1d4a; color: #fff; font-weight: 800; padding: 10px 18px; border-radius: 99px; text-align: center; }
+
+/* ---------- Phone held upright ---------- */
+@media (orientation: portrait) {
+  #clockface { flex-direction: column; height: auto; padding: 8vh 5vw 0; }
+  #left { flex: none; height: 34vh; }
+  #unicorn svg { height: 34vh; }
+  #right { padding: 0; align-items: center; text-align: center; }
+  #greeting { font-size: 6.5vw; }
+  #hm { font-size: 26vw; }
+  #ampm { font-size: 7vw; margin-top: 3vw; }
+  #date { font-size: 5.5vw; }
+  #status { align-self: center; font-size: 4.8vw; padding: 1.2vh 5vw; }
+  #next { font-size: 4.2vw; }
+  #squishies { height: 13vh; gap: 2vw; }
+  .squishy { width: 16vw; height: 16vw; }
+  #gear { width: 11vw; height: 11vw; padding: 2vw; top: calc(1.6vh + env(safe-area-inset-top, 0px)); }
+  #bubble { right: 2vw; font-size: 5vw; }
+  #ringUnicorn { width: 80vw; top: 12vh; }
+  #ringUnicorn svg { height: 40vh; }
+  #ringTitle { font-size: 8vw; padding: 0 4vw; }
+  .ring-buttons { flex-direction: column; gap: 2vh; margin-bottom: 4vh; }
+  #btnUp { font-size: 9vw; padding: 2vh 12vw; }
+  #btnSnooze { font-size: 5vw; }
+  .marquee { font-size: 5vw; }
+  .lightsticks i { width: 3vw; height: 12vh; }
+  #party h1 { font-size: 11vw; padding: 0 5vw; }
+}
