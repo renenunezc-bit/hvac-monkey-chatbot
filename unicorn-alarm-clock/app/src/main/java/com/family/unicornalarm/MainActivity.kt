@@ -3,16 +3,20 @@ package com.family.unicornalarm
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Base64
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import org.json.JSONObject
+import java.io.File
 
 /**
  * Full-screen clock. The look and feel lives in assets/clock (HTML/CSS/JS);
@@ -102,8 +106,15 @@ class MainActivity : Activity() {
     @Deprecated("Simple activity result is fine for this app")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != PICK_SOUND || resultCode != RESULT_OK) return
+        if (resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
+        if (requestCode == PICK_PICTURE) {
+            Thread {
+                if (savePicture(uri)) js("window.onPicturePicked && window.onPicturePicked()")
+            }.start()
+            return
+        }
+        if (requestCode != PICK_SOUND) return
         try {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (_: SecurityException) { }
@@ -113,6 +124,25 @@ class MainActivity : Activity() {
             if (c.moveToFirst()) name = c.getString(0) ?: name
         }
         js("window.onSoundPicked && window.onSoundPicked(${JSONObject.quote(name)})")
+    }
+
+    private fun pictureFile() = File(filesDir, "picture.jpg")
+
+    /** Shrinks the chosen picture to at most 800px and keeps a private copy. */
+    private fun savePicture(uri: Uri): Boolean = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 800) sample *= 2
+        val bmp = contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: throw IllegalStateException("unreadable image")
+        val scale = minOf(1f, 800f / maxOf(bmp.width, bmp.height))
+        val out = Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true)
+        pictureFile().outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        true
+    } catch (e: Exception) {
+        false
     }
 
     /** Methods callable from JavaScript as window.Android.xxx(). */
@@ -132,6 +162,18 @@ class MainActivity : Activity() {
         @JavascriptInterface fun snooze() = runOnUiThread {
             AlarmSound.stop()
             AlarmScheduler.snooze(this@MainActivity)
+        }
+
+        @JavascriptInterface fun getPicture(): String {
+            val f = pictureFile()
+            if (!f.exists()) return ""
+            return "data:image/jpeg;base64," + Base64.encodeToString(f.readBytes(), Base64.NO_WRAP)
+        }
+
+        @JavascriptInterface fun pickPicture() = runOnUiThread {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, PICK_PICTURE)
         }
 
         @JavascriptInterface fun testAlarm() = runOnUiThread { ring() }
@@ -154,5 +196,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val PICK_SOUND = 42
+        private const val PICK_PICTURE = 43
     }
 }
