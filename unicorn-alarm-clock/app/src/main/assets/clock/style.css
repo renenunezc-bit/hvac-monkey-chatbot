@@ -1,0 +1,161 @@
+/* Designed for the Echo Show 5 screen (960 x 480), scales to others. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; }
+body {
+  font-family: "Nunito", "Quicksand", system-ui, -apple-system, "Roboto", sans-serif;
+  color: #fff;
+  background: #ff9ccf;
+  transition: background 2s;
+}
+
+/* ---------- Scene backgrounds per mode ---------- */
+#sky { position: fixed; inset: 0; z-index: 0; transition: opacity 2s; }
+body.mode-day     #sky { background: radial-gradient(120% 90% at 20% 110%, #ffd3ec 0%, #ff9ccf 45%, #c48bff 100%); }
+body.mode-morning #sky { background: radial-gradient(120% 100% at 25% 110%, #fff2a8 0%, #8ff0c2 40%, #5fd5a8 70%, #ff9ccf 100%); }
+body.mode-winddown #sky { background: radial-gradient(120% 90% at 20% 110%, #ff9ccf 0%, #a46be6 50%, #4b2c8f 100%); }
+body.mode-sleep   #sky { background: radial-gradient(120% 90% at 20% 110%, #3a2370 0%, #1e1446 55%, #0c0920 100%); }
+
+.star { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .2;
+  animation: twinkle 3s ease-in-out infinite; }
+body.mode-sleep .star, body.mode-winddown .star { opacity: .9; }
+@keyframes twinkle { 0%,100% { transform: scale(.6); } 50% { transform: scale(1.4); } }
+
+/* Soft sweeping stage lights (day mode only) */
+#beams { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#beams i { position: absolute; top: -20%; width: 18vw; height: 140%; transform-origin: 50% 0;
+  background: linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,0) 80%);
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); mix-blend-mode: soft-light;
+  animation: sweep 9s ease-in-out infinite alternate; }
+#beams i:nth-child(1) { left: 8%;  animation-delay: 0s; }
+#beams i:nth-child(2) { left: 34%; animation-delay: -3s; }
+#beams i:nth-child(3) { left: 60%; animation-delay: -5s; }
+#beams i:nth-child(4) { left: 84%; animation-delay: -7s; }
+@keyframes sweep { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+body.mode-sleep #beams, body.mode-winddown #beams { display: none; }
+
+/* ---------- Layout ---------- */
+#clockface { position: relative; z-index: 1; display: flex; height: 74vh; padding: 3vh 4vw 0; }
+#left { flex: 0 0 38%; position: relative; display: flex; align-items: center; justify-content: center; }
+#right { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-left: 2vw; }
+
+#unicorn { width: 100%; max-height: 66vh; cursor: pointer; }
+#unicorn svg { width: 100%; height: 66vh; filter: drop-shadow(0 6px 14px rgba(80,20,90,.3)); }
+#unicorn .unicorn-svg.awake { animation: bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+#unicorn .unicorn-svg.sleep { animation: breathe 4.5s ease-in-out infinite; transform-origin: 50% 100%; }
+#unicorn.jump .unicorn-svg { animation: jump .7s cubic-bezier(.3,1.6,.5,1); }
+@keyframes bob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2.5%) rotate(-1.5deg); } }
+@keyframes breathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .985); } }
+@keyframes jump { 0% { transform: translateY(0) } 40% { transform: translateY(-14%) rotate(-6deg) } 100% { transform: translateY(0) } }
+.zzz text { animation: floatz 3s ease-in-out infinite; }
+.zzz text:nth-child(2) { animation-delay: .5s; } .zzz text:nth-child(3) { animation-delay: 1s; }
+@keyframes floatz { 0%,100% { opacity: .3; transform: translateY(4px); } 50% { opacity: 1; transform: translateY(-4px); } }
+
+#bubble { position: absolute; top: 2vh; right: -4vw; background: #fff; color: #c2185b; font-weight: 900;
+  font-size: 4.2vh; padding: 1.2vh 2.2vw; border-radius: 3vh; box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  animation: pop .35s cubic-bezier(.3,1.6,.5,1); white-space: nowrap; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+#greeting { font-size: 5.6vh; font-weight: 900; letter-spacing: .02em; text-shadow: 0 2px 0 rgba(160,40,120,.35); }
+#time { display: flex; align-items: flex-start; line-height: .95; font-weight: 900;
+  text-shadow: 0 .6vh 0 rgba(160,40,120,.35), 0 0 4vh rgba(255,255,255,.55); }
+#hm { font-size: 27vh; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#ampm { font-size: 7vh; margin: 3.5vh 0 0 1.2vw; }
+#date { font-size: 5vh; font-weight: 800; opacity: .95; margin-top: .5vh; }
+#status { display: inline-block; align-self: flex-start; margin-top: 2.2vh; padding: 1.2vh 2.4vw; border-radius: 99px;
+  font-size: 4.6vh; font-weight: 900; background: rgba(255,255,255,.25); backdrop-filter: blur(4px); }
+#next { font-size: 3.6vh; font-weight: 800; opacity: .85; margin-top: 1.4vh; }
+
+body.mode-morning #status { background: #19b36b; box-shadow: 0 0 0 .6vh rgba(255,255,255,.6), 0 0 5vh #6ff0b0; }
+body.mode-sleep #status { background: #8b1e4f; }
+body.mode-sleep #greeting, body.mode-sleep #date, body.mode-sleep #next { opacity: .55; }
+body.mode-sleep #time { color: #ffb3d4; text-shadow: none; }
+
+/* ---------- Squishies ---------- */
+#squishies { position: fixed; left: 0; right: 0; bottom: 1vh; height: 22vh; z-index: 2;
+  display: flex; justify-content: center; align-items: flex-end; gap: 4vw; }
+.squishy { width: 16vh; height: 16vh; cursor: pointer; transform-origin: 50% 100%;
+  animation: idle 2.6s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(80,20,90,.25)); }
+.squishy svg { width: 100%; height: 100%; }
+.squishy.squish { animation: squish .6s cubic-bezier(.3,1.8,.4,1); }
+@keyframes idle { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.04,.96); } }
+@keyframes squish { 0% { transform: scale(1,1); } 25% { transform: scale(1.35,.6); } 55% { transform: scale(.85,1.2); } 100% { transform: scale(1,1); } }
+body.mode-sleep .squishy { animation-duration: 5s; opacity: .55; }
+
+.sparkle { position: fixed; z-index: 50; pointer-events: none; font-size: 4vh; color: #fff59d;
+  text-shadow: 0 0 1vh #ff5fa2; animation: burst .9s ease-out forwards; }
+@keyframes burst { to { transform: translate(var(--dx), var(--dy)) scale(.3) rotate(180deg); opacity: 0; } }
+
+/* ---------- Gear (hidden parent settings) ---------- */
+#gear { position: fixed; top: 1.6vh; right: 1.4vw; z-index: 5; width: 7vh; height: 7vh; padding: 1.3vh;
+  border: 0; border-radius: 50%; background: rgba(255,255,255,.12); opacity: .45; }
+#gear svg { width: 100%; height: 100%; fill: #fff; }
+#gearRing { position: absolute; inset: 0; border-radius: 50%; border: .5vh solid transparent; }
+#gear.holding #gearRing { border-color: #fff; animation: fillring 2s linear forwards; }
+@keyframes fillring { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* ---------- Ringing: concert stage ---------- */
+#ring { position: fixed; inset: 0; z-index: 20; overflow: hidden; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end; padding-bottom: 5vh;
+  background: radial-gradient(90% 70% at 50% 100%, #ff5fa2 0%, #7c3aed 55%, #1a0b3d 100%); }
+.stage-lights i { position: absolute; top: -10%; width: 22vw; height: 130%; transform-origin: 50% 0;
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); mix-blend-mode: screen; opacity: .55;
+  animation: sweep 2.4s ease-in-out infinite alternate; }
+.stage-lights i:nth-child(1) { left: 0%;  background: linear-gradient(#ff5fa2, transparent 85%); }
+.stage-lights i:nth-child(2) { left: 20%; background: linear-gradient(#5fd0ff, transparent 85%); animation-delay: -.8s; }
+.stage-lights i:nth-child(3) { left: 40%; background: linear-gradient(#fff59d, transparent 85%); animation-delay: -1.6s; }
+.stage-lights i:nth-child(4) { left: 60%; background: linear-gradient(#c79bff, transparent 85%); animation-delay: -.4s; }
+.stage-lights i:nth-child(5) { left: 80%; background: linear-gradient(#7dffc4, transparent 85%); animation-delay: -1.2s; }
+.marquee { position: absolute; top: 2.5vh; left: 0; right: 0; overflow: hidden; white-space: nowrap;
+  font-weight: 900; font-size: 5vh; color: #fff59d; text-shadow: 0 0 1.5vh #ff5fa2; }
+.marquee span { display: inline-block; padding-left: 100%; animation: scroll 9s linear infinite; }
+@keyframes scroll { to { transform: translateX(-100%); } }
+#ringUnicorn { position: absolute; left: 50%; top: 9vh; width: 46vh; transform: translateX(-50%); }
+#ringUnicorn svg { width: 100%; height: 44vh; animation: dance .6s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes dance { from { transform: rotate(-7deg) translateY(0); } to { transform: rotate(7deg) translateY(-6%); } }
+.notes { animation: floatz 1.2s ease-in-out infinite; }
+.lightsticks { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; }
+.lightsticks i { width: 1.6vw; height: 20vh; border-radius: 1vw 1vw .4vw .4vw; transform-origin: 50% 100%;
+  background: linear-gradient(#fff, #ff8fc8 30%, #c79bff); box-shadow: 0 0 3vh #ff8fc8; animation: wave 1s ease-in-out infinite alternate; }
+.lightsticks i:nth-child(even) { animation-delay: -.5s; background: linear-gradient(#fff, #8fd3ff 30%, #7dffc4); box-shadow: 0 0 3vh #8fd3ff; }
+@keyframes wave { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+#ringTitle { position: relative; margin: 0 0 2.5vh; font-size: 7.5vh; font-weight: 900; text-align: center;
+  text-shadow: 0 .5vh 0 #c2185b, 0 0 3vh #ff5fa2; }
+.ring-buttons { position: relative; display: flex; gap: 3vw; align-items: center; }
+#btnUp { font: inherit; font-size: 6.5vh; font-weight: 900; color: #c2185b; background: #fff; border: 0;
+  padding: 2.2vh 6vw; border-radius: 99px; box-shadow: 0 1vh 0 #ff8fc8, 0 0 5vh rgba(255,255,255,.7);
+  animation: pulse 1.2s ease-in-out infinite; }
+#btnSnooze { font: inherit; font-size: 4vh; font-weight: 800; color: #fff; background: rgba(255,255,255,.2);
+  border: .4vh solid rgba(255,255,255,.7); padding: 1.6vh 3vw; border-radius: 99px; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+#party { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle, rgba(255,95,162,.85), rgba(124,58,237,.9)); }
+#party h1 { font-size: 10vh; font-weight: 900; text-align: center; text-shadow: 0 .6vh 0 #c2185b; animation: pop .5s cubic-bezier(.3,1.6,.5,1); }
+.confetti { position: fixed; top: -5vh; width: 1.6vh; height: 2.4vh; z-index: 26; animation: fall 2.8s linear forwards; }
+@keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
+
+/* ---------- Modals (parent area) ---------- */
+.modal { position: fixed; inset: 0; z-index: 40; background: rgba(30,10,60,.6); display: flex;
+  align-items: center; justify-content: center; padding: 2vh 2vw; }
+.card { background: #fff; color: #3b1d4a; border-radius: 18px; padding: 16px 20px; width: 100%; max-width: 900px;
+  max-height: 96vh; overflow-y: auto; font-size: 15px; user-select: text; -webkit-user-select: text; }
+.card.small { max-width: 360px; text-align: center; }
+.card h2 { margin: 0 0 10px; color: #c2185b; }
+.card input, .card select, .card button { font: inherit; }
+.card input:not([type=range]):not([type=checkbox]), .card select { padding: 6px 8px; border: 2px solid #f0bcd8; border-radius: 10px; }
+.card input[type=checkbox] { width: 22px; height: 22px; accent-color: #ff5fa2; }
+.card input[type=range] { width: 100%; accent-color: #ff5fa2; }
+.card button { padding: 8px 14px; border-radius: 10px; border: 2px solid #f0bcd8; background: #fff; color: #3b1d4a; font-weight: 700; }
+.card button.primary { background: #ff5fa2; border-color: #ff5fa2; color: #fff; }
+.field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; margin: 8px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 18px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.row.end { justify-content: flex-end; margin-top: 12px; }
+#gateA { width: 100%; font-size: 22px; text-align: center; margin: 8px 0 12px; }
+#sDays { width: 100%; border-collapse: collapse; margin: 6px 0; }
+#sDays th { text-align: left; font-size: 13px; color: #9a5a85; padding: 4px; }
+#sDays td { padding: 3px 4px; border-top: 1px solid #fbe1ef; }
+#sDays td:first-child { font-weight: 800; }
+small { color: #9a5a85; }
+
+.hidden { display: none !important; }

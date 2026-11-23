@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ClockTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/icon_bg</item>
+    </style>
+    <color name="icon_bg">#FF9CCF</color>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Golden unicorn horn with a sparkle -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFD36E" android:strokeColor="#F2B84B" android:strokeWidth="2"
+        android:pathData="M40,78 L66,78 L56,24 Z" />
+    <path android:strokeColor="#F2B84B" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M43,68 L63,64 M46,55 L61,52 M49,42 L59,40" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M74,30 L76.5,36 L83,38 L76.5,40 L74,46 L71.5,40 L65,38 L71.5,36 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M34,36 L35.5,40 L39.5,41.5 L35.5,43 L34,47 L32.5,43 L28.5,41.5 L32.5,40 Z" />
+</vector>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Unicorn Clock</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-day">
+  <div id="sky"></div>
+  <div id="beams"><i></i><i></i><i></i><i></i></div>
+
+  <main id="clockface">
+    <section id="left">
+      <div id="unicorn" aria-label="unicorn"></div>
+      <div id="bubble" class="hidden"></div>
+    </section>
+    <section id="right">
+      <div id="greeting"></div>
+      <div id="time"><span id="hm">7:00</span><span id="ampm">AM</span></div>
+      <div id="date"></div>
+      <div id="status"></div>
+      <div id="next"></div>
+    </section>
+  </main>
+
+  <div id="squishies"></div>
+  <button id="gear" aria-label="Parent settings" title="Hold for parent settings">
+    <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-1.9-.3a6.8 6.8 0 0 1-.6 1.5l1.1 1.6-1.6 1.6-1.6-1.1c-.5.3-1 .5-1.5.6l-.3 1.9h-2.4l-.3-1.9a6.8 6.8 0 0 1-1.5-.6l-1.6 1.1-1.6-1.6 1.1-1.6a6.8 6.8 0 0 1-.6-1.5l-1.9-.3v-2.4l1.9-.3c.1-.5.3-1 .6-1.5L4.4 6.8 6 5.2l1.6 1.1c.5-.3 1-.5 1.5-.6l.3-1.9h2.4l.3 1.9c.5.1 1 .3 1.5.6L15.2 5.2l1.6 1.6-1.1 1.6c.3.5.5 1 .6 1.5l1.9.3Z"/></svg>
+    <span id="gearRing"></span>
+  </button>
+
+  <!-- Alarm ringing: concert stage -->
+  <div id="ring" class="hidden">
+    <div class="stage-lights"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="marquee"><span>★ RISE &amp; SHINE ★ SUPERSTAR MORNING ★ RISE &amp; SHINE ★ SUPERSTAR MORNING ★</span></div>
+    <div id="ringUnicorn"></div>
+    <div class="lightsticks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h1 id="ringTitle">Good morning!</h1>
+    <div class="ring-buttons">
+      <button id="btnUp">I'm up!</button>
+      <button id="btnSnooze">5 more min</button>
+    </div>
+  </div>
+
+  <!-- Celebration after waking -->
+  <div id="party" class="hidden"><h1 id="partyText">You're a superstar!</h1></div>
+
+  <!-- Parent gate -->
+  <div id="gate" class="modal hidden">
+    <div class="card small">
+      <h2>Grown-ups only</h2>
+      <p id="gateQ"></p>
+      <input id="gateA" type="number" inputmode="numeric" autocomplete="off">
+      <div class="row">
+        <button id="gateOk" class="primary">Open</button>
+        <button id="gateCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings" class="modal hidden">
+    <div class="card">
+      <h2>Clock settings</h2>
+      <label class="field">Her name <input id="sName" maxlength="20"></label>
+      <table id="sDays">
+        <thead><tr><th>Day</th><th>Alarm</th><th>Wake up / light turns green</th><th>Bedtime</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="grid">
+        <label class="field">Snooze
+          <select id="sSnooze"><option value="3">3 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="0">No snooze</option></select>
+        </label>
+        <label class="field">Bedtime warning
+          <select id="sWind"><option value="0">Off</option><option value="15">15 min before</option><option value="30">30 min before</option><option value="45">45 min before</option></select>
+        </label>
+        <label class="field">Clock style
+          <select id="s24"><option value="0">12-hour (7:00 AM)</option><option value="1">24-hour (07:00)</option></select>
+        </label>
+        <label class="field">Alarm volume <input id="sVol" type="range" min="10" max="100" step="5"></label>
+        <label class="field">Gentle start (seconds to full volume) <input id="sRamp" type="range" min="0" max="60" step="5"></label>
+        <label class="field">Night screen brightness <input id="sNight" type="range" min="1" max="40"></label>
+        <label class="field">Day screen brightness <input id="sDay" type="range" min="20" max="100" step="5"></label>
+      </div>
+      <div class="field">Alarm sound
+        <div class="row">
+          <select id="sSound"><option value="chime">Built-in twinkle chime</option><option value="custom">My own song</option></select>
+          <button id="btnPick">Choose song…</button>
+          <button id="btnPreview">Preview</button>
+        </div>
+        <small id="sSoundName"></small>
+      </div>
+      <div class="row end">
+        <button id="btnTest">Test alarm now</button>
+        <button id="btnAndroid">Android settings</button>
+        <button id="btnClose">Cancel</button>
+        <button id="btnSave" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
