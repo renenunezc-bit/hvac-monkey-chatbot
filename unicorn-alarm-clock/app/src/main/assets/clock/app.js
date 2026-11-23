@@ -459,6 +459,13 @@ function toast(msg) {
 makeStars();
 tick();
 setInterval(tick, 1000);
+
+// Screen-burn protection for phones with OLED screens (e.g. Pixel): drift the clock a few pixels every minute.
+setInterval(() => {
+  const dx = Math.round(Math.random() * 16 - 8), dy = Math.round(Math.random() * 10 - 5);
+  document.getElementById("clockface").style.transform = `translate(${dx}px, ${dy}px)`;
+  document.getElementById("squishies").style.transform = `translate(${-dx}px, 0)`;
+}, 60000);
 if (native.isRinging()) window.onAlarmRing();
 
 // Preview helpers: ?mode=sleep|morning|winddown|day&ring=1
