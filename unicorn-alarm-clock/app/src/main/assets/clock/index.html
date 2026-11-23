@@ -63,7 +63,19 @@
   <div id="settings" class="modal hidden">
     <div class="card">
       <h2>Clock settings</h2>
-      <label class="field">Her name <input id="sName" maxlength="20"></label>
+      <div class="grid">
+        <label class="field">Her name <input id="sName" maxlength="20"></label>
+        <div class="field">Character
+          <div class="row" style="justify-content:flex-start">
+            <select id="sChar">
+              <option value="idols">Star Hunters (K-pop idol squad)</option>
+              <option value="unicorn">Pink unicorn</option>
+              <option value="custom">My own picture</option>
+            </select>
+            <button id="btnPickPic">Choose picture…</button>
+          </div>
+        </div>
+      </div>
       <table id="sDays">
         <thead><tr><th>Day</th><th>Alarm</th><th>Wake up / light turns green</th><th>Bedtime</th></tr></thead>
         <tbody></tbody>

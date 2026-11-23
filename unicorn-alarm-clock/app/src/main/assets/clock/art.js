@@ -114,3 +114,102 @@ function squishySVG(s, sleeping) {
   <path d="M44 67 q6 6 12 0" stroke="#3b1d4a" stroke-width="3" fill="none" stroke-linecap="round"/>
 </svg>`;
 }
+
+// ---------------------------------------------------------------------------
+// "Star Hunters": an original K-pop idol demon-hunter trio (Hana, Seri, Nari).
+// ---------------------------------------------------------------------------
+const STAR_HUNTERS = [
+  { name: "Hana", hair: "#ff5fa8", hairDark: "#d93c86", trim: "#ff8fc8", style: "bob" },
+  { name: "Seri", hair: "#3fd6b4", hairDark: "#1fa98a", trim: "#7dffd9", style: "ponytail" },
+  { name: "Nari", hair: "#a77bff", hairDark: "#7b52d9", trim: "#c9b0ff", style: "buns" },
+];
+
+function idolSVG(m, state, uid) {
+  const sleeping = state === "sleep", singing = state === "sing";
+  const skin = "#ffe2cf", skinLine = "#f0b9a0";
+  // Hair behind the head
+  let back = "", front = "";
+  if (m.style === "bob") {
+    back = `<path d="M20 64 Q18 22 60 20 Q102 22 100 64 L100 92 Q90 100 80 92 L40 92 Q30 100 20 92 Z" fill="${m.hair}"/>`;
+    front = `<path d="M24 58 Q30 26 60 26 Q92 26 96 58 Q84 44 70 46 Q62 36 52 46 Q36 42 24 58 Z" fill="${m.hair}"/>` +
+      `<path d="M84 34 l3 6 l7 1 l-5 4 l1.5 7 l-6.5 -3.5 l-6.5 3.5 l1.5 -7 l-5 -4 l7 -1 Z" fill="#fff59d" stroke="#f2b84b" stroke-width="1"/>`;
+  } else if (m.style === "ponytail") {
+    back = `<path d="M88 30 Q122 34 112 84 Q108 112 96 128 Q104 96 94 70 Z" fill="${m.hair}" stroke="${m.hairDark}" stroke-width="2"/>` +
+      `<path d="M22 64 Q20 22 60 20 Q100 22 98 64 L96 80 L24 80 Z" fill="${m.hair}"/>`;
+    front = `<path d="M24 60 Q28 24 62 24 Q90 26 96 52 Q76 40 58 44 Q40 40 24 60 Z" fill="${m.hair}"/>` +
+      `<circle cx="92" cy="32" r="5" fill="${m.trim}" stroke="#fff" stroke-width="1.5"/>`;
+  } else {
+    back = `<circle cx="28" cy="24" r="16" fill="${m.hair}" stroke="${m.hairDark}" stroke-width="2"/>` +
+      `<circle cx="92" cy="24" r="16" fill="${m.hair}" stroke="${m.hairDark}" stroke-width="2"/>` +
+      `<path d="M22 64 Q20 24 60 22 Q100 24 98 64 Q100 100 92 112 L86 80 L34 80 L28 112 Q20 100 22 64 Z" fill="${m.hair}"/>`;
+    front = `<path d="M24 60 Q26 28 60 26 Q94 28 96 60 Q88 46 78 48 L72 40 L66 48 Q56 44 46 48 L40 40 L34 50 Q28 52 24 60 Z" fill="${m.hair}"/>`;
+  }
+  const eyes = sleeping
+    ? `<path d="M40 66 q6 6 12 0 M68 66 q6 6 12 0" stroke="#3b1d4a" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="46" cy="64" rx="7" ry="9" fill="#3b1d4a"/><ellipse cx="74" cy="64" rx="7" ry="9" fill="#3b1d4a"/>` +
+      `<ellipse cx="46" cy="66" rx="4.5" ry="5.5" fill="${m.hairDark}"/><ellipse cx="74" cy="66" rx="4.5" ry="5.5" fill="${m.hairDark}"/>` +
+      `<circle cx="48.5" cy="60" r="2.6" fill="#fff"/><circle cx="76.5" cy="60" r="2.6" fill="#fff"/>` +
+      `<circle cx="44" cy="69" r="1.3" fill="#fff"/><circle cx="72" cy="69" r="1.3" fill="#fff"/>`;
+  const mouth = singing
+    ? `<ellipse cx="60" cy="82" rx="5" ry="6" fill="#c2185b"/>`
+    : sleeping
+      ? `<path d="M56 82 q4 2 8 0" stroke="#b0577f" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+      : `<path d="M53 79 q7 7 14 0" stroke="#b0577f" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  // Prop: glowing star blade (awake), mic (singing), pillow-hug star (sleep)
+  const prop = singing
+    ? `<g><rect x="94" y="118" width="6" height="30" rx="3" fill="#3b1d4a" transform="rotate(20 97 133)"/>` +
+      `<circle cx="92" cy="114" r="9" fill="${m.trim}" stroke="#3b1d4a" stroke-width="2.5"/></g>`
+    : sleeping
+      ? `<path d="M60 128 l7 14 l15 2 l-11 10 l3 15 l-14 -8 l-14 8 l3 -15 l-11 -10 l15 -2 Z" fill="#fff59d" stroke="#f2b84b" stroke-width="2" opacity=".9"/>`
+      : `<g class="blade"><rect x="99" y="96" width="5" height="70" rx="2.5" fill="url(#glow${uid})" transform="rotate(18 101 131)"/>` +
+        `<path d="M108 86 l4 8 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6 l9 -1 Z" fill="#fff59d" stroke="#fff" stroke-width="1.5" filter="url(#bloom${uid})"/></g>`;
+  return `
+  <defs>
+    <linearGradient id="glow${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${m.trim}"/></linearGradient>
+    <filter id="bloom${uid}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  ${back}
+  <!-- legs + boots -->
+  <rect x="46" y="160" width="10" height="26" rx="5" fill="${skin}"/><rect x="64" y="160" width="10" height="26" rx="5" fill="${skin}"/>
+  <rect x="43" y="180" width="16" height="14" rx="5" fill="#2a1840"/><rect x="61" y="180" width="16" height="14" rx="5" fill="#2a1840"/>
+  <!-- skirt -->
+  <path d="M38 148 L82 148 L92 168 L28 168 Z" fill="${m.trim}" stroke="${m.trim}" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- jacket -->
+  <path d="M40 104 Q60 96 80 104 L84 150 L36 150 Z" fill="#2a1840" stroke="${m.trim}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M60 104 L60 150" stroke="${m.trim}" stroke-width="2.5"/>
+  <path d="M50 116 l3 6 l6 1 l-4.5 4 l1 6 l-5.5 -3 l-5.5 3 l1 -6 l-4.5 -4 l6 -1 Z" fill="${m.hair}"/>
+  <!-- arms -->
+  <path d="M40 108 Q28 126 32 142" stroke="#2a1840" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M80 108 Q94 118 98 128" stroke="#2a1840" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <circle cx="32" cy="144" r="5.5" fill="${skin}"/><circle cx="99" cy="130" r="5.5" fill="${skin}"/>
+  <!-- head -->
+  <rect x="54" y="94" width="12" height="12" fill="${skin}"/>
+  <circle cx="60" cy="62" r="36" fill="${skin}" stroke="${skinLine}" stroke-width="2"/>
+  ${front}
+  ${eyes}
+  <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#ff8fb8" opacity=".6"/><ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#ff8fb8" opacity=".6"/>
+  ${mouth}
+  ${prop}`;
+}
+
+function starHuntersSVG(state) {
+  const sleeping = state === "sleep";
+  const place = [
+    { x: 0, y: 18, s: 0.95 },   // Seri (left, back)
+    { x: 158, y: 18, s: 0.95 }, // Nari (right, back)
+    { x: 76, y: 2, s: 1.05 },   // Hana (center, front)
+  ];
+  const order = [1, 2, 0];
+  const members = order.map((mi, i) =>
+    `<g class="idol idol-${i}" transform="translate(${place[i].x} ${place[i].y}) scale(${place[i].s})">${idolSVG(STAR_HUNTERS[mi], state, mi)}</g>`).join("");
+  const zzz = sleeping
+    ? '<g class="zzz" fill="#fff" font-weight="900" font-family="system-ui,sans-serif"><text x="226" y="34" font-size="18">z</text><text x="242" y="20" font-size="24">z</text><text x="260" y="6" font-size="30">Z</text></g>'
+    : "";
+  return `<svg viewBox="0 -16 290 230" xmlns="http://www.w3.org/2000/svg" class="unicorn-svg idols ${state}">${members}${zzz}</svg>`;
+}
+
+function heroHTML(character, state, customSrc) {
+  if (character === "idols") return starHuntersSVG(state);
+  if (character === "custom" && customSrc) return `<div class="custom-pic unicorn-svg ${state}"><img src="${customSrc}" alt=""></div>`;
+  return unicornSVG(state);
+}

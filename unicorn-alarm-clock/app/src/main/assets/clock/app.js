@@ -11,6 +11,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 const DEFAULTS = {
   name: "Superstar",
+  character: "idols", // "idols" | "unicorn" | "custom"
   use24h: false,
   days: DAY_NAMES.map((_, i) => {
     const school = i >= 1 && i <= 5;
@@ -26,8 +27,19 @@ const DEFAULTS = {
   dayBrightness: 70,
 };
 
-const CHEERS = ["You're amazing!", "Sparkle on!", "Hi, {name}!", "Unicorn hug!", "You shine!", "Best day ever!", "Dance time!"];
-const WAKE_TITLES = ["Rise and shine, {name}!", "Good morning, {name}!", "Showtime, {name}!", "Wake up, superstar!"];
+const CHEERS = {
+  unicorn: ["You're amazing!", "Sparkle on!", "Hi, {name}!", "Unicorn hug!", "You shine!", "Best day ever!", "Dance time!"],
+  idols: ["Hi, {name}!", "Squad up!", "You're our fourth member!", "Stage time!", "Shine bright!", "No monster can stop us!", "Dance break!"],
+  custom: ["Hi, {name}!", "You're amazing!", "You shine!", "Best day ever!", "Dance time!"],
+};
+const WAKE_TITLES = {
+  unicorn: ["Rise and shine, {name}!", "Good morning, {name}!", "Showtime, {name}!", "Wake up, superstar!"],
+  idols: ["Showtime, {name}!", "The Star Hunters need you, {name}!", "Rise and shine, {name}!", "Encore! Time to wake up!"],
+  custom: ["Rise and shine, {name}!", "Good morning, {name}!", "Showtime, {name}!", "Wake up, superstar!"],
+};
+let customPicture = "";
+function loadPicture() { try { customPicture = native.getPicture() || ""; } catch (e) { customPicture = ""; } }
+function charKey() { return CHEERS[settings.character] ? settings.character : "unicorn"; }
 const PARTY_TEXT = ["You're a superstar!", "Great job, {name}!", "Best wake-up ever!"];
 
 let settings = loadSettings();
@@ -74,7 +86,7 @@ function computeMode(now) {
 function statusText(m, now) {
   const today = settings.days[now.getDay()];
   switch (m) {
-    case "sleep": return "Stay in bed, sleepy unicorn";
+    case "sleep": return settings.character === "unicorn" ? "Stay in bed, sleepy unicorn" : "Stay in bed, it's still sleepy time";
     case "morning": return "Light is green! You can get up!";
     case "winddown": {
       const left = toMin(today.bed) - (now.getHours() * 60 + now.getMinutes());
@@ -98,7 +110,7 @@ function setMode(m) {
 // Drawing
 // ---------------------------------------------------------------------------
 function drawUnicorn() {
-  document.getElementById("unicorn").innerHTML = unicornSVG(mode === "sleep" ? "sleep" : "awake");
+  document.getElementById("unicorn").innerHTML = heroHTML(settings.character, mode === "sleep" ? "sleep" : "awake", customPicture);
 }
 
 function drawSquishies() {
@@ -190,8 +202,8 @@ function tick() {
 // ---------------------------------------------------------------------------
 window.onAlarmRing = function () {
   closeModals();
-  document.getElementById("ringUnicorn").innerHTML = unicornSVG("sing");
-  document.getElementById("ringTitle").textContent = pick(WAKE_TITLES);
+  document.getElementById("ringUnicorn").innerHTML = heroHTML(settings.character, "sing", customPicture);
+  document.getElementById("ringTitle").textContent = pick(WAKE_TITLES[charKey()]);
   const snooze = document.getElementById("btnSnooze");
   snooze.classList.toggle("hidden", !settings.snoozeMin);
   snooze.textContent = `${settings.snoozeMin} more min`;
@@ -228,7 +240,7 @@ document.getElementById("unicorn").addEventListener("pointerdown", (ev) => {
   u.classList.remove("jump"); void u.offsetWidth; u.classList.add("jump");
   sparkles(ev.clientX, ev.clientY, 10);
   const b = document.getElementById("bubble");
-  b.textContent = mode === "sleep" ? "Shhh… sleepy time" : pick(CHEERS);
+  b.textContent = mode === "sleep" ? "Shhh… sleepy time" : pick(CHEERS[charKey()]);
   b.classList.remove("hidden");
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => b.classList.add("hidden"), 2200);
@@ -278,6 +290,7 @@ function closeModals() {
 function openSettings() {
   const s = settings;
   document.getElementById("sName").value = s.name;
+  document.getElementById("sChar").value = s.character;
   const tbody = document.querySelector("#sDays tbody");
   tbody.innerHTML = "";
   s.days.forEach((d, i) => {
@@ -320,6 +333,7 @@ function readForm() {
   s.nightBrightness = Number(document.getElementById("sNight").value);
   s.dayBrightness = Number(document.getElementById("sDay").value);
   s.sound = document.getElementById("sSound").value;
+  s.character = document.getElementById("sChar").value;
   return s;
 }
 
@@ -332,12 +346,20 @@ function applySettings(s) {
 
 document.getElementById("btnSave").addEventListener("click", () => { applySettings(readForm()); closeModals(); });
 document.getElementById("btnClose").addEventListener("click", closeModals);
+document.getElementById("btnPickPic").addEventListener("click", () => native.pickPicture());
 document.getElementById("btnPick").addEventListener("click", () => native.pickSound());
 document.getElementById("btnPreview").addEventListener("click", () => { applySettings(readForm()); native.previewSound(); });
 document.getElementById("btnTest").addEventListener("click", () => { applySettings(readForm()); closeModals(); native.testAlarm(); });
 document.getElementById("btnAndroid").addEventListener("click", () => native.openAndroidSettings());
 document.getElementById("sNight").addEventListener("input", (e) => native.setBrightness(e.target.value / 100));
 document.getElementById("sDay").addEventListener("input", (e) => native.setBrightness(e.target.value / 100));
+
+// Native calls this after the picture picker returns.
+window.onPicturePicked = function () {
+  loadPicture();
+  document.getElementById("sChar").value = "custom";
+  applySettings(readForm());
+};
 
 // Native calls this after the song picker returns.
 window.onSoundPicked = function (name) {
@@ -430,7 +452,31 @@ function makeBrowserMock() {
     window.onSoundPicked(f.name);
   });
 
+  const picPicker = document.createElement("input");
+  picPicker.type = "file"; picPicker.accept = "image/*"; picPicker.hidden = true;
+  document.body.appendChild(picPicker);
+  let picture = "";
+  try { picture = localStorage.getItem("unicornPicture") || ""; } catch (e) { picture = ""; }
+  picPicker.addEventListener("change", () => {
+    const f = picPicker.files && picPicker.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      picture = c.toDataURL("image/jpeg", 0.85);
+      try { localStorage.setItem("unicornPicture", picture); } catch (e) { /* kept for this visit only */ }
+      URL.revokeObjectURL(img.src);
+      window.onPicturePicked();
+    };
+    img.src = URL.createObjectURL(f);
+  });
+
   return {
+    getPicture: () => picture,
+    pickPicture: () => picPicker.click(),
     getSettings: () => store.get(),
     saveSettings: (json) => { store.set(json); armed = 0; },
     getNextAlarm: () => String(nextAlarm()),
@@ -456,6 +502,7 @@ function toast(msg) {
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
+loadPicture();
 makeStars();
 tick();
 setInterval(tick, 1000);
