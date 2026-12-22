@@ -1,4 +1,4 @@
-// The analog dashboard: round dials with needles, in the style of Japanese sports cars.
+// The analog dashboard: round dials with needles, in the style of sporty Honda gauges.
 // Everything is drawn as shapes, so it scales to any phone or car stereo.
 (function (root) {
   'use strict';
@@ -17,7 +17,7 @@
 
   // One dial. scale = {lo, hi, step (numbered marks), minor (marks between), hot, low, show(v)}
   class Dial {
-    constructor(parent, x, y, r, scale, jp, en) {
+    constructor(parent, x, y, r, scale, label, note) {
       this.scale = scale; this.value = null; this.at = scale.lo; this.big = r > 100;
       const big = r > 100, g = this.g = el(parent, 'g', { transform: 'translate(' + x + ' ' + y + ')' });
       el(g, 'circle', { r, fill: 'url(#rim)' });
@@ -35,9 +35,9 @@
           el(g, 'text', { x: tx, y: ty + size * 0.36, 'font-size': size, class: 'num' + (scale.hot != null && v >= scale.hot ? ' hot' : '') }, (scale.show || String)(Math.round(v * 100) / 100));
         }
       }
-      const s = big ? r * 0.095 : r * 0.17;
-      el(g, 'text', { y: big ? -r * 0.3 : -r * 0.2, 'font-size': s * 1.15, class: 'jp' }, jp);
-      if (big) el(g, 'text', { y: -r * 0.19, 'font-size': s * 0.85, class: 'tiny' }, en);
+      const s = r * 0.095;
+      el(g, 'text', { y: big ? -r * 0.3 : -r * 0.2, 'font-size': big ? s * 1.1 : r * 0.135, class: 'name' }, label);
+      if (note) el(g, 'text', { y: -r * 0.19, 'font-size': s * 0.8, class: 'tiny' }, note);
       this.read = el(g, 'text', { y: r * (big ? 0.5 : 0.76), 'font-size': r * (big ? 0.21 : 0.23), class: 'read' }, '–');
       this.unit = el(g, 'text', { y: r * 0.63, 'font-size': r * 0.085, class: 'tiny' }, '');
       this.needle = el(g, 'g', {});
@@ -66,14 +66,14 @@
   // us / si = scales in the units on screen.
   const pct = { lo: 0, hi: 100, step: 50, minor: 5 };
   const SMALL = [
-    { id: 0x05, jp: '水温', en: 'WATER', kind: 'temp', us: { lo: 100, hi: 280, step: 60, minor: 3, hot: 230, alarm: true }, si: { lo: 40, hi: 140, step: 50, minor: 5, hot: 110, alarm: true } },
-    { id: 'volts', jp: '電圧', en: 'BATTERY', kind: 'volts', us: { lo: 8, hi: 16, step: 2, minor: 2, low: 12, alarm: true } },
-    { id: 0x5C, jp: '油温', en: 'OIL', kind: 'temp', us: { lo: 100, hi: 300, step: 50, minor: 2, hot: 265, alarm: true }, si: { lo: 40, hi: 160, step: 40, minor: 4, hot: 130, alarm: true } },
-    { id: 0x2F, jp: '燃料', en: 'FUEL', kind: 'percent', us: { lo: 0, hi: 100, step: 50, minor: 4, low: 10, alarm: true, show: (v) => ({ 0: 'E', 50: '½', 100: 'F' }[v]) } },
-    { id: 0x0F, jp: '吸気温', en: 'INTAKE', kind: 'temp', us: { lo: 0, hi: 200, step: 50, minor: 5 }, si: { lo: -20, hi: 100, step: 40, minor: 4 } },
-    { id: 0x11, jp: 'アクセル', en: 'THROTTLE', kind: 'percent', us: pct },
-    { id: 0x04, jp: '負荷', en: 'LOAD', kind: 'percent', us: pct },
-    { id: 0x46, jp: '外気温', en: 'OUTSIDE', kind: 'temp', us: { lo: -20, hi: 140, step: 40, minor: 4 }, si: { lo: -30, hi: 60, step: 30, minor: 3 } }
+    { id: 0x05, name: 'WATER', kind: 'temp', us: { lo: 100, hi: 280, step: 60, minor: 3, hot: 230, alarm: true }, si: { lo: 40, hi: 140, step: 50, minor: 5, hot: 110, alarm: true } },
+    { id: 'volts', name: 'BATTERY', kind: 'volts', us: { lo: 8, hi: 16, step: 2, minor: 2, low: 12, alarm: true } },
+    { id: 0x5C, name: 'OIL', kind: 'temp', us: { lo: 100, hi: 300, step: 50, minor: 2, hot: 265, alarm: true }, si: { lo: 40, hi: 160, step: 40, minor: 4, hot: 130, alarm: true } },
+    { id: 0x2F, name: 'FUEL', kind: 'percent', us: { lo: 0, hi: 100, step: 50, minor: 4, low: 10, alarm: true, show: (v) => ({ 0: 'E', 50: '½', 100: 'F' }[v]) } },
+    { id: 0x0F, name: 'INTAKE', kind: 'temp', us: { lo: 0, hi: 200, step: 50, minor: 5 }, si: { lo: -20, hi: 100, step: 40, minor: 4 } },
+    { id: 0x11, name: 'THROTTLE', kind: 'percent', us: pct },
+    { id: 0x04, name: 'LOAD', kind: 'percent', us: pct },
+    { id: 0x46, name: 'OUTSIDE', kind: 'temp', us: { lo: -20, hi: 140, step: 40, minor: 4 }, si: { lo: -30, hi: 60, step: 30, minor: 3 } }
   ];
 
   class Dash {
@@ -90,15 +90,15 @@
       grad('hub', 'radialGradient', { cx: 0.4, cy: 0.35, r: 0.8 }, [[0, '#4a4f54'], [1, '#0b0c0d']]);
 
       const max = Math.max(8, Math.ceil(this.redline / 1000) + 1), kmax = max * 1000;
-      this.tach = new Dial(svg, wide ? 500 : 250, wide ? 226 : 208, wide ? 222 : 204, { lo: 0, hi: kmax, step: 1000, minor: 5, hot: this.redline, show: (v) => String(v / 1000) }, '回転', '×1000 r/min');
-      this.speedo = new Dial(svg, wide ? 142 : 124, wide ? 146 : 536, wide ? 140 : 119, metric ? { lo: 0, hi: 240, step: 40, minor: 4 } : { lo: 0, hi: 160, step: 20, minor: 4 }, '速度', 'SPEED');
+      this.tach = new Dial(svg, wide ? 500 : 250, wide ? 226 : 208, wide ? 222 : 204, { lo: 0, hi: kmax, step: 1000, minor: 5, hot: this.redline, show: (v) => String(v / 1000) }, 'RPM', '× 1000');
+      this.speedo = new Dial(svg, wide ? 142 : 124, wide ? 146 : 536, wide ? 140 : 119, metric ? { lo: 0, hi: 240, step: 40, minor: 4 } : { lo: 0, hi: 160, step: 20, minor: 4 }, 'SPEED');
       const holder = el(svg, 'g', { id: 'dash-boost' });
-      this.booster = new Dial(holder, wide ? 858 : 376, wide ? 146 : 536, wide ? 140 : 119, metric ? { lo: -1, hi: 2, step: 0.5, minor: 5 } : { lo: -15, hi: 25, step: 5, minor: 5 }, '過給圧', 'BOOST');
+      this.booster = new Dial(holder, wide ? 858 : 376, wide ? 146 : 536, wide ? 140 : 119, metric ? { lo: -1, hi: 2, step: 0.5, minor: 5 } : { lo: -15, hi: 25, step: 5, minor: 5 }, 'BOOST');
       this.boostKind = el(this.booster.g, 'text', { y: wide ? 106 : 90, 'font-size': 11, class: 'tiny' }, '');
 
       const spots = wide ? [[70, 376], [212, 376], [788, 376], [930, 376]] : [[65, 710], [188, 710], [312, 710], [435, 710]];
       this.small = SMALL.filter((s) => this.has(s.id)).slice(0, 4).map((spec, i) => {
-        const dial = new Dial(svg, spots[i][0], spots[i][1], wide ? 68 : 58, (metric && spec.si) || spec.us, spec.jp, spec.en);
+        const dial = new Dial(svg, spots[i][0], spots[i][1], wide ? 68 : 58, (metric && spec.si) || spec.us, spec.name);
         return { spec, dial };
       });
 

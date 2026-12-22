@@ -216,14 +216,16 @@
     $('arc').style.strokeDasharray = (rpm == null ? 0 : Math.min(100, rpm / 80)) + ' 200';
   }
   // Boost gauge: the car's own pressure sensor, or the pretend turbo. Always labelled.
-  let simulated = null; // null = not chosen: real if the car has the sensor
+  let simulated = true; // starts simulated; the last choice is remembered
+  try { simulated = localStorage.getItem('boost') !== 'real'; } catch (e) { /* keep the default */ }
   const model = new window.Sound.BoostModel();
   $('boost-box').onclick = () => {
     simulated = !useSim(); if (!simulated && !mapPid()) simulated = true;
+    try { localStorage.setItem('boost', simulated ? 'simulated' : 'real'); } catch (e) { /* not saved, still works */ }
     model.reset(); showBoost(null);
   };
   const mapPid = () => elm && elm.livePids().find((p) => p.id === 0x0B);
-  const useSim = () => (simulated == null ? !mapPid() : simulated || !mapPid());
+  const useSim = () => simulated || !mapPid();
   function showBoost(psi) { // dial runs from -15 to 25 psi, zero at 37.5%
     const sim = useSim(); dash.boost(psi, sim, !!mapPid());
     const at = (v) => (Math.max(-15, Math.min(25, v)) + 15) * 2.5;

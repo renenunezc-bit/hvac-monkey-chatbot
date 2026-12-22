@@ -48,7 +48,7 @@ body.dash { background:#060607; } body.dash main { padding:6px 10px; overflow:hi
 #dash { flex:1; min-height:0; width:100%; font-family:"sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif; }
 #dash-row { display:flex; justify-content:center; flex-wrap:wrap; } #dash-row button { min-height:44px; padding:6px 14px; margin:4px; font-size:15px; } #drive { color:var(--amber); touch-action:none; user-select:none; -webkit-user-select:none; }
 #dash text { fill:#f4f6f7; text-anchor:middle; } #dash .face { fill:#0c0d0f; } #dash .face.bad { fill:#5a100c; } #dash .zone { fill:none; stroke:#e0261b; }
-#dash .tick { stroke:#aeb5ba; } #dash .major { stroke:#fff; } #dash .num { font-weight:700; font-style:italic; } #dash .num.hot { fill:#ff5146; } #dash .jp { font-weight:700; fill:#ff5146; }
+#dash .tick { stroke:#aeb5ba; } #dash .major { stroke:#fff; } #dash .num { font-weight:700; font-style:italic; } #dash .num.hot { fill:#ff5146; } #dash .name { letter-spacing:.04em; font-weight:700; fill:#ff5146; }
 #dash .tiny { fill:#aeb5ba; letter-spacing:.04em; } #dash .sim { fill:#ffb526; } #dash .read { font-weight:700; font-style:italic; } #dash .needle { fill:#ff2d1f; } #dash .hub { stroke:#33373b; }
 #dash .light { fill:#24272a; } #dash .light.on { fill:#ffd21c; } #dash .light.hot { fill:#ff2d1f; } #dash .mil { font-weight:700; fill:#1d2023; } #dash .mil.on { fill:#ffb526; }
 nav button { min-width:0; }
