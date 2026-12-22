@@ -37,6 +37,28 @@
     return data;
   }
 
+  // A pretend turbo. Boost (0-1) starts at 3,000 rpm, takes time to build, and depends on
+  // how hard the engine is working (load, 0-100) or, failing that, how fast it revs up.
+  class BoostModel {
+    constructor(from = 3000) { this.from = from; this.reset(); }
+    reset() { this.boost = 0; this.rpm = this.when = this.load = null; }
+    // Returns how much boost was dumped if the gas was just let go, otherwise 0.
+    step(rpm, when, load) {
+      const clamp = (v) => Math.max(0, Math.min(1, v));
+      const dt = this.when == null ? 0.12 : Math.max(0.03, Math.min(0.5, when - this.when));
+      const rate = this.rpm == null ? 0 : (rpm - this.rpm) / dt;
+      const eased = load != null && this.load != null && this.load - load > 20 && load < 35;
+      const lifted = eased || (rate < -400 && (load == null || load < 35));
+      this.rpm = rpm; this.when = when; if (load != null) this.load = load;
+      if (lifted && this.boost > 0.2) { const dumped = this.boost; this.boost = 0; return dumped; }
+      const effort = lifted ? 0 : Math.max(load == null ? 0 : clamp((load - 30) / 45), clamp(rate / 1500));
+      const goal = rpm < this.from ? 0 : effort * clamp(0.4 + (rpm - this.from) / 1700);
+      this.boost += (goal - this.boost) * (1 - Math.exp(-dt / (goal > this.boost ? 0.45 : 0.6)));
+      if (rpm < this.from) this.boost = Math.min(this.boost, 0.2); // too low to hold real pressure
+      return 0;
+    }
+  }
+
   // One second of exhaust bangs, about 14 with uneven timing, for the two-step.
   function drawPops(rate) {
     const data = new Float32Array(rate), count = 14;
@@ -75,36 +97,26 @@
       this.noise.connect(this.vent).connect(this.ventGain).connect(limiter);
       this.gate = filter('bandpass', 650, 0.8); this.gateGain = gain(0);
       this.noise.connect(this.gate).connect(this.gateGain).connect(this.out);
-      this.popping = false; this.heldSince = null;
+      this.model = new BoostModel(e.boostFrom); this.popping = false; this.heldSince = null;
       if (e.twoStep) { this.pops = loop(drawPops(ctx.sampleRate)); this.popGain = gain(0); this.pops.connect(this.popGain).connect(limiter); }
       this.whistle = ctx.createOscillator(); this.whistleGain = gain(0); this.whistle.start();
       this.whistle.connect(this.whistleGain).connect(this.out);
       this.out.connect(limiter).connect(this.master).connect(ctx.destination);
     }
     // smooth = seconds to glide; about the time between readings hides the steps.
-    // Turbo-only sound. Boost starts at 3,000 rpm, takes time to build, and depends on
-    // how hard the engine is working (load, 0-100) or, failing that, how fast it revs up.
     setTurbo(rpm, when, parked, load) {
-      const e = this.engine, to = (param, v, s) => param.setTargetAtTime(v, when, s), clamp = (v) => Math.max(0, Math.min(1, v));
-      const dt = this.last && this.lastWhen != null ? Math.max(0.03, Math.min(0.5, when - this.lastWhen)) : 0.12;
-      const change = this.last ? rpm - this.last : 0, rate = change / dt;
-      const eased = load != null && this.lastLoad != null && this.lastLoad - load > 20 && load < 35;
-      const lifted = eased || (rate < -400 && (load == null || load < 35));
-      this.last = rpm; this.lastWhen = when; if (load != null) this.lastLoad = load;
+      const e = this.engine, to = (param, v, s) => param.setTargetAtTime(v, when, s);
+      const change = this.last ? rpm - this.last : 0; this.last = rpm;
+      const vented = this.model.step(rpm, when, load);
+      this.boost = this.model.boost;
 
       const holding = parked && rpm >= e.twoStep[0] && rpm <= e.twoStep[1] && Math.abs(change) < 150;
       if (!holding) this.heldSince = null; else if (this.heldSince == null) this.heldSince = when;
       this.twoStep(holding && when - this.heldSince >= 0.3, when);
 
-      if (lifted && this.boost > 0.2) { // throttle shuts: blow-off valve dumps the pressure
-        this.ventGain.gain.setTargetAtTime(e.blowoff * (0.3 + 0.7 * this.boost), when, 0.015);
-        this.ventGain.gain.setTargetAtTime(0, when + 0.08 + 0.12 * this.boost, 0.13);
-        this.boost = 0;
-      } else {
-        const effort = lifted ? 0 : Math.max(load == null ? 0 : clamp((load - 30) / 45), clamp(rate / 1500));
-        const goal = rpm < e.boostFrom ? 0 : effort * clamp(0.4 + (rpm - e.boostFrom) / 1700);
-        this.boost += (goal - this.boost) * (1 - Math.exp(-dt / (goal > this.boost ? 0.45 : 0.6)));
-        if (rpm < e.boostFrom) this.boost = Math.min(this.boost, 0.2); // too low to hold real pressure
+      if (vented) { // throttle shuts: blow-off valve dumps the pressure
+        this.ventGain.gain.setTargetAtTime(e.blowoff * (0.3 + 0.7 * vented), when, 0.015);
+        this.ventGain.gain.setTargetAtTime(0, when + 0.08 + 0.12 * vented, 0.13);
       }
       const b = this.boost < 0.03 ? 0 : this.boost;
       to(this.out.gain, 0.95, 0.05);
@@ -117,7 +129,7 @@
     set(rpm, smooth = 0.12, when = this.ctx.currentTime, parked = true, load = null) {
       const e = this.engine, r = mapRpm(e, rpm);
       const to = (param, v, s = smooth) => param.setTargetAtTime(v, when, s);
-      if (!r) { to(this.out.gain, 0, 0.1); this.gateGain.gain.setTargetAtTime(0, when, 0.05); this.last = this.boost = 0; this.lastLoad = null; this.twoStep(false, when); return; }
+      if (!r) { to(this.out.gain, 0, 0.1); this.gateGain.gain.setTargetAtTime(0, when, 0.05); this.last = this.boost = 0; this.model.reset(); this.twoStep(false, when); return; }
       if (e.solo) { this.setTurbo(rpm, when, parked, load); return; }
       const change = this.last ? rpm - this.last : 0; this.last = rpm;
       this.pull = this.pull * 0.6 + Math.max(-1, Math.min(1, change / 250)) * 0.4; // + speeding up, - slowing down
@@ -142,9 +154,9 @@
       this.popping = on; this.popGain.gain.setTargetAtTime(on ? 0.9 : 0, when, 0.02);
       if (!on) this.heldSince = null;
     }
-    quiet() { this.last = this.boost = 0; this.lastLoad = null; this.twoStep(false, this.ctx.currentTime); this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1); }
+    quiet() { this.last = this.boost = 0; this.model.reset(); this.twoStep(false, this.ctx.currentTime); this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1); }
     stop() { for (const n of [this.main, this.noise, this.whistle, this.pops]) if (n) n.stop(); this.master.disconnect(); }
   }
-  const api = { EngineSound, ENGINES, mapRpm, drawLoop };
+  const api = { EngineSound, BoostModel, ENGINES, mapRpm, drawLoop };
   if (typeof module !== 'undefined') module.exports = api; else root.Sound = api;
 })(this);

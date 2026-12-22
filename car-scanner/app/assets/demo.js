@@ -17,6 +17,10 @@
       this.rpm += (goal - this.rpm) * (1 - Math.exp(-dt / (this.gas ? 1.1 : 0.8)));
       return this.rpm + 12 * Math.sin(now / 300);
     }
+    map() { // manifold pressure in kPa; the pretend car has a real turbo
+      const l = this.load();
+      return l > 80 ? 98 + 100 * Math.max(0, Math.min(1, (this.rpm - 2600) / 2200)) : l > 25 ? 45 : l > 10 ? 34 : 24;
+    }
     load() { // percent: high while pulling, low while coasting
       if (this.gas) return this.gas - this.rpm > 200 ? 85 : 30;
       return this.rpm > 1100 ? 8 : 22;
@@ -43,7 +47,7 @@
       const live = {
         '0C': w(this.revs() * 4), '0D': h(0), '05': h(131 + 4 * Math.sin(t / 9)),
         '04': h(this.load() * 2.55), '11': h(38), '42': w(14100 + 60 * Math.sin(t)), '0F': h(71),
-        '06': h(140 + 5 * Math.sin(t * 1.4)), '07': h(151), '0B': h(34), '10': w(410 + 30 * Math.sin(t)),
+        '06': h(140 + 5 * Math.sin(t * 1.4)), '07': h(151), '0B': h(this.map()), '10': w(410 + 30 * Math.sin(t)),
         '0E': h(150 + 6 * Math.sin(t)), '14': h(90 + 70 * Math.sin(t * 3)) + 'FF', '15': h(130) + 'FF',
         '2F': h(158), '33': h(100), '46': h(66), '1F': w(t + 300)
       };

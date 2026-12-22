@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -39,6 +40,7 @@ public class MainActivity extends Activity implements Link.Listener {
     private BluetoothAdapter bluetooth;
     private BluetoothLeScanner scanner;
     private boolean receiverOn;
+    private boolean locationOff;
     private Link link;
 
     @Override
@@ -118,7 +120,9 @@ public class MainActivity extends Activity implements Link.Listener {
             return;
         }
         stopSearch();
-        tell("status", "Searching…");
+        // Before Android 12, searching finds nothing new while Location is off (common on car stereos).
+        locationOff = Build.VERSION.SDK_INT < 31 && Settings.Secure.getInt(getContentResolver(), Settings.Secure.LOCATION_MODE, 0) == 0;
+        tell("status", locationOff ? "Turn on Location in Settings, then search again. Showing paired devices only." : "Searching…");
         for (BluetoothDevice d : bluetooth.getBondedDevices()) found(d, d.getName());
         IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
         registerReceiver(classicFound, filter);
@@ -132,7 +136,7 @@ public class MainActivity extends Activity implements Link.Listener {
     }
 
     private final Runnable searchOver = new Runnable() {
-        @Override public void run() { stopSearch(); tell("status", "Search finished. Tap your adapter, or search again."); }
+        @Override public void run() { stopSearch(); if (!locationOff) tell("status", "Search finished. Tap your adapter, or search again."); }
     };
 
     private void stopSearch() {

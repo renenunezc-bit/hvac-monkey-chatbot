@@ -27,15 +27,28 @@
   </section>
 
   <section id="page-engine" hidden>
-    <div id="gauge">
-      <svg viewBox="0 0 200 128" aria-hidden="true"><path class="track" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path class="red" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path id="arc" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/></svg>
-      <div id="readout"><b id="rpm">–</b><span>rpm</span></div>
+    <div id="gauges">
+      <div>
+        <div class="gauge">
+          <svg viewBox="0 0 200 128" aria-hidden="true"><path class="track" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path class="red" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path id="arc" class="arc" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/></svg>
+          <div class="readout"><b id="rpm">–</b><span>rpm</span></div>
+        </div>
+        <p id="trend"> </p>
+      </div>
+      <button id="boost-box">
+        <div class="gauge">
+          <svg viewBox="0 0 200 128" aria-hidden="true"><path class="track" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path id="boost-arc" class="arc" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path class="zero" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/></svg>
+          <div class="readout"><b id="boost">–</b><span id="boost-unit">psi boost</span></div>
+        </div>
+        <p id="boost-kind"> </p>
+      </button>
     </div>
-    <p id="trend"> </p>
+    <div id="controls">
     <button id="sound" class="main" aria-pressed="false">Start engine sound</button>
     <div class="pick" role="group" aria-label="Engine sound"><button data-engine="f40">Ferrari F40</button><button data-engine="v12">Ferrari V12</button><button data-engine="civic">Civic turbo</button><button data-engine="ls">LS V8</button><button data-engine="turbo">Turbo only + two-step</button></div>
+    </div>
     <div id="pedals" hidden><button class="quiet wide" data-gas="6100">Hold to rev the pretend car</button><button class="quiet wide" data-gas="2050">Hold at 2,000 rpm (two-step)</button></div>
-    <p id="engine-note">Set this up while parked. Turn up the phone's media volume.</p>
+    <p id="engine-note">Set this up while parked. Turn up the media volume.</p>
   </section>
 
   <section id="page-codes" hidden>

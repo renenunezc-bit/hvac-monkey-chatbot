@@ -3,6 +3,7 @@
   const { Elm, hex2 } = window.Car;
   const $ = (id) => document.getElementById(id);
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const fill = (box, ...kids) => { box.textContent = ''; box.append(...kids); }; // older car stereos lack replaceChildren
   const native = window.Native || null; // the phone's Bluetooth, when running as the app
 
   let elm = null, page = 'connect', metric = false, report = '', session = 0, liveRun = 0, busy = false, demo = false;
@@ -36,7 +37,7 @@
       await elm.start();
       if (mine !== session) return;
       status('Connected to ' + name);
-      $('results').replaceChildren(); $('after-read').hidden = true; $('check-results').replaceChildren(); $('tiles').replaceChildren(); stats = {};
+      fill($('results')); $('after-read').hidden = true; fill($('check-results')); fill($('tiles')); stats = {};
       show('engine');
     } catch (e) {
       if (mine === session) end(e.message);
@@ -91,7 +92,7 @@
 
   $('search').onclick = () => {
     if (!native) { status('Bluetooth only works in the phone app. Try the pretend car.'); return; }
-    seen.clear(); $('devices').replaceChildren(); native.search();
+    seen.clear(); fill($('devices')); native.search();
   };
   $('practice').onclick = () => {
     if (native) native.disconnect();
@@ -153,10 +154,10 @@
       }
     } catch (e) {
       if (!current()) return;
-      out.replaceChildren(); note(e.message, 'bad'); $('after-read').hidden = true; $('results').replaceChildren(out); return;
+      fill(out); note(e.message, 'bad'); $('after-read').hidden = true; fill($('results'), out); return;
     }
     if (!current()) return;
-    report = lines.join('\n'); $('results').replaceChildren(out); $('after-read').hidden = false;
+    report = lines.join('\n'); fill($('results'), out); $('after-read').hidden = false;
   })();
 
   $('read').onclick = () => task($('read'), 'Reading…', readAll);
@@ -208,12 +209,33 @@
     $('rpm').textContent = rpm == null ? '–' : Math.round(rpm / 10) * 10;
     $('arc').style.strokeDasharray = (rpm == null ? 0 : Math.min(100, rpm / 80)) + ' 200';
   }
+  // Boost gauge: the car's own pressure sensor, or the pretend turbo. Always labelled.
+  let simulated = null; // null = not chosen: real if the car has the sensor
+  const model = new window.Sound.BoostModel();
+  $('boost-box').onclick = () => {
+    simulated = !useSim(); if (!simulated && !mapPid()) simulated = true;
+    model.reset(); showBoost(null);
+  };
+  const mapPid = () => elm && elm.livePids().find((p) => p.id === 0x0B);
+  const useSim = () => (simulated == null ? !mapPid() : simulated || !mapPid());
+  function showBoost(psi) { // dial runs from -15 to 25 psi, zero at 37.5%
+    const sim = useSim(), at = (v) => (Math.max(-15, Math.min(25, v)) + 15) * 2.5;
+    $('boost').textContent = psi == null ? '–' : metric ? (psi * 0.0689476).toFixed(2) : (Math.abs(psi) < 0.05 ? 0 : psi).toFixed(1);
+    $('boost-unit').textContent = metric ? 'bar boost' : 'psi boost';
+    const from = Math.min(37.5, at(psi || 0)), length = Math.abs(at(psi || 0) - 37.5);
+    $('boost-arc').style.strokeDasharray = '0 ' + from + ' ' + length + ' 200';
+    $('boost-kind').className = sim ? 'sim' : '';
+    $('boost-kind').textContent = sim ? (mapPid() ? 'SIMULATED · tap for real' : 'SIMULATED · car has no boost reading') : 'Real, from your car · tap for simulated';
+  }
+
   async function engine(run) {
     const active = () => run === liveRun && elm;
-    showRpm(null); $('trend').textContent = 'Waiting for the engine…';
+    showRpm(null); showBoost(null); model.reset(); $('trend').textContent = 'Waiting for the engine…';
     let slow = null, misses = 0, before = performance.now(), gap = 0.12, parked = true, checked = 0;
     const speed = elm.livePids().find((p) => p.id === 0x0D), effort = elm.livePids().find((p) => p.id === 0x04);
-    let load = null, turn = 0;
+    let load = null, turn = 0, air = 101.3;
+    const baro = elm.livePids().find((p) => p.id === 0x33); // so boost reads right at altitude
+    if (baro) { try { air = await elm.readPid(baro); } catch (e) { if (!active()) return; } }
     while (active()) {
       try {
         const rpm = await elm.readRpm();
@@ -225,6 +247,20 @@
         const diff = rpm - slow;
         $('trend').textContent = rpm < 300 ? 'Engine is off' : diff > 60 ? '▲ Going up' : diff < -60 ? '▼ Going down' : 'Steady';
         showRpm(rpm);
+        // RPM is read every pass; pressure and engine load take turns.
+        const sim = useSim(), map = sim ? null : mapPid(), wantLoad = effort && (sim || (voice && voice.engine.solo));
+        turn++;
+        if (map && (!wantLoad || turn % 2)) {
+          let psi = null;
+          try { psi = ((await elm.readPid(map)) - air) * 0.145038; } catch (e) { if (lost(e)) throw e; }
+          if (!active()) return;
+          if (!useSim()) showBoost(psi);
+        }
+        if (wantLoad && turn % 2 === 0) {
+          try { load = await elm.readPid(effort); } catch (e) { if (lost(e)) throw e; load = null; }
+          if (!active()) return;
+        }
+        if (useSim()) { model.step(rpm, now / 1000, effort ? load : null); showBoost(rpm < 300 ? 0 : model.boost * 15); }
         if (!voice) continue;
         const range = voice.engine.twoStep;
         if (range && speed && rpm >= range[0] && rpm <= range[1] && now - checked > 1000) {
@@ -232,15 +268,10 @@
           try { parked = (await elm.readPid(speed)) < 3; } catch (e) { if (lost(e)) throw e; parked = false; }
           if (!active()) return;
         }
-        // The turbo sound also needs engine load; ask every other pass to keep RPM quick.
-        if (voice.engine.solo && effort && turn++ % 2 === 0) {
-          try { load = await elm.readPid(effort); } catch (e) { if (lost(e)) throw e; load = null; }
-          if (!active()) return;
-        }
         if (voice) voice.set(rpm, Math.max(0.05, gap * 0.8), undefined, parked, load);
       } catch (e) {
         if (!active()) return;
-        if (++misses >= 3 || lost(e)) { showRpm(null); hush(); slow = null; $('trend').textContent = lost(e) ? e.message : 'No RPM from the car. Is the engine on?'; }
+        if (++misses >= 3 || lost(e)) { showRpm(null); showBoost(null); hush(); slow = null; $('trend').textContent = lost(e) ? e.message : 'No RPM from the car. Is the engine on?'; }
         if (lost(e)) return;
         await new Promise((r) => setTimeout(r, misses >= 3 ? 500 : 50));
       }
@@ -315,12 +346,12 @@
       const results = await elm.checkAdapter();
       if (!current()) return;
       const flow = results.slice(0, 5).every((r) => r.ok);
-      box.replaceChildren(make('p', 'message ' + (flow ? 'ok' : 'warn'), flow
+      fill(box, make('p', 'message ' + (flow ? 'ok' : 'warn'), flow
         ? 'This adapter says it knows the commands component tests need. Cheap adapters sometimes say OK without doing it, so this is a good sign, not proof.'
         : 'This adapter is missing commands that many component tests need. Codes and live data still work.'));
       for (const r of results) { const i = make('div', 'item'); i.append(make('span', '', r.name), make('span', r.ok ? 'ok' : 'bad', r.ok ? 'Yes' : 'No')); box.append(i); }
       box.append(make('p', '', 'Adapter says it is: ' + elm.version + ' · car connection type ' + hex2(elm.protocol)));
-    } catch (e) { if (current()) box.replaceChildren(make('p', 'message bad', e.message)); }
+    } catch (e) { if (current()) fill(box, make('p', 'message bad', e.message)); }
   });
 
   for (const b of $('tabs').children) b.onclick = () => show(b.dataset.page);

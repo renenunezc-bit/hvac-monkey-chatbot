@@ -102,3 +102,12 @@ test('engine sound: silent when off, follows RPM, stays under the redline', () =
     assert.ok(mapRpm(e, 3000) > mapRpm(e, 2000));
   }
 });
+
+test('pretend boost: nothing under 3,000 rpm, builds under load, dumps on lift', () => {
+  const { BoostModel } = require('../app/assets/sound.js');
+  const m = new BoostModel(); let t = 0;
+  for (let r = 1000; r < 3000; r += 100) m.step(r, t += 0.1, 90);
+  assert.equal(m.boost, 0);
+  for (let r = 3000; r < 5500; r += 100) m.step(r, t += 0.1, 90);
+  assert.ok(m.boost > 0.8); assert.ok(m.step(5450, t += 0.1, 8) > 0.8); assert.equal(m.boost, 0);
+});
