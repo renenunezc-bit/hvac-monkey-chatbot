@@ -8,12 +8,12 @@
   class DemoCar {
     constructor(receive, delay = 25) {
       this.receive = receive; this.delay = delay; this.t0 = Date.now(); this.cleared = false; this.echo = true;
-      this.gas = false; this.rpm = 820; this.at = Date.now();
+      this.gas = 0; this.rpm = 820; this.at = Date.now();
     }
     // Revs climb while the pretend pedal is held and fall when it's let go.
     revs() {
       const now = Date.now(), dt = (now - this.at) / 1000; this.at = now;
-      const goal = this.gas ? 6100 : 820;
+      const goal = this.gas || 820; // gas = target rpm while a button is held
       this.rpm += (goal - this.rpm) * (1 - Math.exp(-dt / (this.gas ? 1.1 : 0.8)));
       return this.rpm + 12 * Math.sin(now / 300);
     }

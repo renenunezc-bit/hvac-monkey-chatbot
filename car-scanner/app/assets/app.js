@@ -47,7 +47,7 @@
     if (elm) elm.close(message);
     elm = null;
     if (native && !demo) native.disconnect();
-    demo = false; $('demo').hidden = $('gas').hidden = true; demoCar = null; soundOff();
+    demo = false; $('demo').hidden = $('pedals').hidden = true; demoCar = null; soundOff();
     if ($('confirm').open) $('confirm').close();
     for (const b of $('devices').children) b.disabled = false;
     status(message || 'Not connected');
@@ -95,7 +95,7 @@
   };
   $('practice').onclick = () => {
     if (native) native.disconnect();
-    demo = true; $('demo').hidden = $('gas').hidden = false;
+    demo = true; $('demo').hidden = $('pedals').hidden = false;
     let mine;
     const car = new window.DemoCar((t) => mine.receive(t)); demoCar = car;
     const p = begin(car, 'the pretend car'); mine = elm; return p;
@@ -197,10 +197,12 @@
   picks.forEach((b) => { b.onclick = () => { choice = b.dataset.engine; markPick(); if (voice) soundOn(); }; });
   markPick();
   document.addEventListener('visibilitychange', () => { if (document.hidden) soundOff(); });
-  const gas = (on) => () => { if (demoCar) demoCar.gas = on; };
-  $('gas').onpointerdown = gas(true);
-  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('gas').addEventListener(e, gas(false));
-  $('gas').oncontextmenu = (e) => e.preventDefault();
+  for (const b of document.querySelectorAll('[data-gas]')) {
+    const press = (rpm) => () => { if (demoCar) demoCar.gas = rpm; };
+    b.onpointerdown = press(Number(b.dataset.gas));
+    for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, press(0));
+    b.oncontextmenu = (e) => e.preventDefault();
+  }
 
   function showRpm(rpm) {
     $('rpm').textContent = rpm == null ? '–' : Math.round(rpm / 10) * 10;
@@ -209,7 +211,8 @@
   async function engine(run) {
     const active = () => run === liveRun && elm;
     showRpm(null); $('trend').textContent = 'Waiting for the engine…';
-    let slow = null, misses = 0, before = performance.now(), gap = 0.12;
+    let slow = null, misses = 0, before = performance.now(), gap = 0.12, parked = true, checked = 0;
+    const speed = elm.livePids().find((p) => p.id === 0x0D);
     while (active()) {
       try {
         const rpm = await elm.readRpm();
@@ -221,7 +224,14 @@
         const diff = rpm - slow;
         $('trend').textContent = rpm < 300 ? 'Engine is off' : diff > 60 ? '▲ Going up' : diff < -60 ? '▼ Going down' : 'Steady';
         showRpm(rpm);
-        if (voice) voice.set(rpm, Math.max(0.05, gap * 0.8));
+        if (!voice) continue;
+        const range = voice.engine.twoStep;
+        if (range && speed && rpm >= range[0] && rpm <= range[1] && now - checked > 1000) {
+          checked = now;
+          try { parked = (await elm.readPid(speed)) < 3; } catch (e) { if (lost(e)) throw e; parked = false; }
+          if (!active()) return;
+        }
+        if (voice) voice.set(rpm, Math.max(0.05, gap * 0.8), undefined, parked);
       } catch (e) {
         if (!active()) return;
         if (++misses >= 3 || lost(e)) { showRpm(null); hush(); slow = null; $('trend').textContent = lost(e) ? e.message : 'No RPM from the car. Is the engine on?'; }

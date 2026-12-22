@@ -7,7 +7,9 @@
     v12: { name: 'Ferrari-style V12', cylinders: 12, uneven: 0.10, ring: 980, decay: 0.0020, body: 320, bright: 2600, turbo: 0, idle: 1000, top: 8500 },
     civic: { name: 'Civic-style turbo four', cylinders: 4, uneven: 0.12, ring: 330, decay: 0.0042, body: 240, bright: 1900, turbo: 0.09, blowoff: 0.5, idle: 800, top: 7000 },
     // bank: an LS fires its two sides in an uneven left/right order, which makes the burble.
-    ls: { name: 'LS V8, Flowmaster-style', cylinders: 8, uneven: 0.12, bank: [1, 0.4, 1, 0.4, 0.4, 1, 1, 0.4], ring: 130, decay: 0.0075, body: 95, bright: 420, dark: 0.45, turbo: 0, idle: 700, top: 6600 }
+    ls: { name: 'LS V8, Flowmaster-style', cylinders: 8, uneven: 0.12, bank: [1, 0.4, 1, 0.4, 0.4, 1, 1, 0.4], ring: 130, decay: 0.0075, body: 95, bright: 420, dark: 0.45, turbo: 0, idle: 700, top: 6600 },
+    // solo: turbo noises only, no engine underneath.
+    turbo: { name: 'Civic turbo, no engine', solo: true, cylinders: 4, uneven: 0, ring: 330, decay: 0.004, body: 240, bright: 1900, turbo: 0.5, blowoff: 0.9, twoStep: [1750, 2350], idle: 800, top: 7000 }
   };
 
   // Maps an ordinary car's 700-6000 rpm onto the sports car's idle-to-redline range.
@@ -35,6 +37,20 @@
     return data;
   }
 
+  // One second of exhaust bangs, about 14 with uneven timing, for the two-step.
+  function drawPops(rate) {
+    const data = new Float32Array(rate), count = 14;
+    for (let k = 0; k < count; k++) {
+      const at = Math.round((k + 0.35 * Math.random()) / count * rate), amp = 0.55 + 0.45 * Math.random();
+      let low = 0;
+      for (let i = 0; i < rate * 0.09; i++) {
+        const t = i / rate; low += 0.25 * (Math.random() * 2 - 1 - low);
+        data[(at + i) % rate] += amp * (1.6 * low * Math.exp(-t / 0.014) + 0.7 * Math.sin(2 * Math.PI * 105 * t) * Math.exp(-t / 0.022));
+      }
+    }
+    return data.map((v) => Math.tanh(v * 1.5));
+  }
+
   class EngineSound {
     constructor(ctx, key) {
       const e = this.engine = ENGINES[key]; this.ctx = ctx; this.last = 0; this.pull = 0;
@@ -51,29 +67,38 @@
       const body = filter('peaking', e.body, 1, 7), bite = filter('peaking', e.bright, 1.2, 6);
       this.out = gain(0); this.master = gain(0.55);
       const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.ratio.value = 12;
-      this.main.connect(grit).connect(body).connect(bite).connect(this.tone).connect(this.out);
+      if (!e.solo) this.main.connect(grit).connect(body).connect(bite).connect(this.tone).connect(this.out);
       const hiss = new Float32Array(ctx.sampleRate); for (let i = 0; i < hiss.length; i++) hiss[i] = Math.random() * 2 - 1;
       this.noise = loop(hiss); this.air = filter('bandpass', 1200, 0.7); this.airGain = gain(0);
       this.noise.connect(this.air).connect(this.airGain).connect(this.out);
       this.vent = filter('bandpass', 3200, 0.6); this.ventGain = gain(0); this.boost = 0;
       this.noise.connect(this.vent).connect(this.ventGain).connect(limiter);
+      this.popping = false; this.heldSince = null;
+      if (e.twoStep) { this.pops = loop(drawPops(ctx.sampleRate)); this.popGain = gain(0); this.pops.connect(this.popGain).connect(limiter); }
       this.whistle = ctx.createOscillator(); this.whistleGain = gain(0); this.whistle.start();
       this.whistle.connect(this.whistleGain).connect(this.out);
       this.out.connect(limiter).connect(this.master).connect(ctx.destination);
     }
     // smooth = seconds to glide; about the time between readings hides the steps.
-    set(rpm, smooth = 0.12, when = this.ctx.currentTime) {
+    // parked = false keeps the two-step quiet, so cruising at 2,000 rpm doesn't set it off.
+    set(rpm, smooth = 0.12, when = this.ctx.currentTime, parked = true) {
       const e = this.engine, r = mapRpm(e, rpm);
       const to = (param, v, s = smooth) => param.setTargetAtTime(v, when, s);
-      if (!r) { to(this.out.gain, 0, 0.1); this.last = this.boost = 0; return; }
+      if (!r) { to(this.out.gain, 0, 0.1); this.last = this.boost = 0; this.twoStep(false, when); return; }
       const change = this.last ? rpm - this.last : 0; this.last = rpm;
       this.pull = this.pull * 0.6 + Math.max(-1, Math.min(1, change / 250)) * 0.4; // + speeding up, - slowing down
       const x = Math.max(0, (r - e.idle) / (e.top - e.idle)), push = Math.max(0, this.pull);
       to(this.main.playbackRate, r / BASE_RPM);
       to(this.tone.frequency, (900 + x * 5200 + push * 2500 + Math.min(0, this.pull) * 400) * (e.dark || 1));
       // Turbo cars: pressure builds while revving up and vents when the gas is let go.
+      if (e.twoStep) {
+        const holding = parked && rpm >= e.twoStep[0] && rpm <= e.twoStep[1] && Math.abs(change) < 150;
+        if (!holding) this.heldSince = null; else if (this.heldSince == null) this.heldSince = when;
+        this.twoStep(holding && when - this.heldSince >= 0.3, when);
+        if (this.popping) this.boost = Math.min(1, this.boost + 0.1); // two-step builds boost
+      }
       if (change > 0) this.boost = Math.min(1, this.boost + change / 1500);
-      else if (change < -60 && this.boost > 0.5) {
+      else if (change < -60 && this.boost > (e.solo ? 0.3 : 0.5)) {
         if (e.blowoff) {
           this.ventGain.gain.setTargetAtTime(e.blowoff * this.boost, when, 0.015);
           this.ventGain.gain.setTargetAtTime(0, when + 0.09, 0.13);
@@ -81,11 +106,16 @@
         this.boost = 0;
       } else this.boost *= 0.97;
       to(this.out.gain, 0.4 + 0.45 * x + 0.2 * this.pull * (this.pull > 0 ? 1 : 0.6));
-      to(this.airGain.gain, 0.02 + 0.07 * x + 0.05 * push); to(this.air.frequency, 900 + 2600 * x);
+      to(this.airGain.gain, e.solo ? 0.12 * x + 0.1 * push * x : 0.02 + 0.07 * x + 0.05 * push); to(this.air.frequency, 900 + 2600 * x);
       to(this.whistle.frequency, 2200 + 5200 * x, 0.35); to(this.whistleGain.gain, e.turbo * x * (0.3 + push), 0.35);
     }
-    quiet() { this.last = this.boost = 0; this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1); }
-    stop() { for (const n of [this.main, this.noise, this.whistle]) n.stop(); this.master.disconnect(); }
+    twoStep(on, when) {
+      if (!this.pops || on === this.popping) return;
+      this.popping = on; this.popGain.gain.setTargetAtTime(on ? 0.9 : 0, when, 0.02);
+      if (!on) this.heldSince = null;
+    }
+    quiet() { this.last = this.boost = 0; this.twoStep(false, this.ctx.currentTime); this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1); }
+    stop() { for (const n of [this.main, this.noise, this.whistle, this.pops]) if (n) n.stop(); this.master.disconnect(); }
   }
   const api = { EngineSound, ENGINES, mapRpm, drawLoop };
   if (typeof module !== 'undefined') module.exports = api; else root.Sound = api;
