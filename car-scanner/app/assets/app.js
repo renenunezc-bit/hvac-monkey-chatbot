@@ -25,7 +25,9 @@
     if (next === 'log') $('log').textContent = logLines.slice(-300).join('\n');
     liveRun++;
     if (next === 'live') live(liveRun);
-    if (next === 'engine') engine(liveRun); else hush();
+    document.body.classList.toggle('dash', next === 'dash');
+    if (next === 'engine' || next === 'dash') engine(liveRun); else hush();
+    if (next === 'dash') animate(liveRun);
   }
 
   // ---- connecting ----
@@ -38,7 +40,10 @@
       if (mine !== session) return;
       status('Connected to ' + name);
       fill($('results')); $('after-read').hidden = true; fill($('check-results')); fill($('tiles')); stats = {};
-      show('engine');
+      dash.reset();
+      const able = elm.livePids().map((p) => p.id);
+      dash.has = (id) => id === 'volts' || able.includes(id);
+      dash.build(); labels(); show(home());
     } catch (e) {
       if (mine === session) end(e.message);
     }
@@ -48,7 +53,7 @@
     if (elm) elm.close(message);
     elm = null;
     if (native && !demo) native.disconnect();
-    demo = false; $('demo').hidden = $('pedals').hidden = true; demoCar = null; soundOff();
+    demo = false; $('demo').hidden = $('pedals').hidden = $('drive').hidden = true; demoCar = null; soundOff();
     if ($('confirm').open) $('confirm').close();
     for (const b of $('devices').children) b.disabled = false;
     status(message || 'Not connected');
@@ -86,7 +91,7 @@
   // Phone's Back button. true = handled here.
   window.onBack = () => {
     if ($('confirm').open) { $('confirm').close(); return true; }
-    if (page !== 'connect' && page !== 'engine') { show('engine'); return true; }
+    if (page !== 'connect' && page !== home()) { show(home()); return true; }
     return false;
   };
 
@@ -96,7 +101,7 @@
   };
   $('practice').onclick = () => {
     if (native) native.disconnect();
-    demo = true; $('demo').hidden = $('pedals').hidden = false;
+    demo = true; $('demo').hidden = $('pedals').hidden = $('drive').hidden = false;
     let mine;
     const car = new window.DemoCar((t) => mine.receive(t)); demoCar = car;
     const p = begin(car, 'the pretend car'); mine = elm; return p;
@@ -183,14 +188,14 @@
   function soundOff() {
     if (voice) { voice.stop(); voice = null; }
     if (audio) audio.suspend();
-    $('sound').setAttribute('aria-pressed', 'false'); $('sound').textContent = 'Start engine sound';
+    $('sound').setAttribute('aria-pressed', 'false'); $('sound').textContent = 'Start engine sound'; labels();
   }
   function soundOn() {
     if (voice) voice.stop();
     audio = audio || new AudioContext({ latencyHint: 'interactive' });
     audio.resume();
     voice = new window.Sound.EngineSound(audio, choice);
-    $('sound').setAttribute('aria-pressed', 'true'); $('sound').textContent = 'Stop engine sound';
+    $('sound').setAttribute('aria-pressed', 'true'); $('sound').textContent = 'Stop engine sound'; labels();
   }
   $('sound').onclick = () => (voice ? soundOff() : soundOn());
   const picks = document.querySelectorAll('[data-engine]');
@@ -206,6 +211,7 @@
   }
 
   function showRpm(rpm) {
+    dash.rpm(rpm);
     $('rpm').textContent = rpm == null ? '–' : Math.round(rpm / 10) * 10;
     $('arc').style.strokeDasharray = (rpm == null ? 0 : Math.min(100, rpm / 80)) + ' 200';
   }
@@ -219,7 +225,8 @@
   const mapPid = () => elm && elm.livePids().find((p) => p.id === 0x0B);
   const useSim = () => (simulated == null ? !mapPid() : simulated || !mapPid());
   function showBoost(psi) { // dial runs from -15 to 25 psi, zero at 37.5%
-    const sim = useSim(), at = (v) => (Math.max(-15, Math.min(25, v)) + 15) * 2.5;
+    const sim = useSim(); dash.boost(psi, sim, !!mapPid());
+    const at = (v) => (Math.max(-15, Math.min(25, v)) + 15) * 2.5;
     $('boost').textContent = psi == null ? '–' : metric ? (psi * 0.0689476).toFixed(2) : (Math.abs(psi) < 0.05 ? 0 : psi).toFixed(1);
     $('boost-unit').textContent = metric ? 'bar boost' : 'psi boost';
     const from = Math.min(37.5, at(psi || 0)), length = Math.abs(at(psi || 0) - 37.5);
@@ -228,14 +235,16 @@
     $('boost-kind').textContent = sim ? (mapPid() ? 'SIMULATED · tap for real' : 'SIMULATED · car has no boost reading') : 'Real, from your car · tap for simulated';
   }
 
+  // Runs behind both the dashboard and the engine screen. RPM is read every pass;
+  // everything else shares one extra read per pass, most overdue first.
   async function engine(run) {
     const active = () => run === liveRun && elm;
     showRpm(null); showBoost(null); model.reset(); $('trend').textContent = 'Waiting for the engine…';
-    let slow = null, misses = 0, before = performance.now(), gap = 0.12, parked = true, checked = 0;
-    const speed = elm.livePids().find((p) => p.id === 0x0D), effort = elm.livePids().find((p) => p.id === 0x04);
-    let load = null, turn = 0, air = 101.3;
-    const baro = elm.livePids().find((p) => p.id === 0x33); // so boost reads right at altitude
-    if (baro) { try { air = await elm.readPid(baro); } catch (e) { if (!active()) return; } }
+    const can = {}; for (const p of elm.livePids()) can[p.id] = p;
+    const vals = {}, read = {};
+    let slow = null, misses = 0, before = performance.now(), gap = 0.12, air = 101.3;
+    if (can[0x33]) { try { air = await elm.readPid(can[0x33]); } catch (e) { if (!active()) return; } } // so boost reads right at altitude
+    const get = (id) => id === 'volts' ? elm.readVoltage() : id === 'light' ? elm.readStatus().then((x) => x.light) : elm.readPid(can[id]);
     while (active()) {
       try {
         const rpm = await elm.readRpm();
@@ -247,36 +256,74 @@
         const diff = rpm - slow;
         $('trend').textContent = rpm < 300 ? 'Engine is off' : diff > 60 ? '▲ Going up' : diff < -60 ? '▼ Going down' : 'Steady';
         showRpm(rpm);
-        // RPM is read every pass; pressure and engine load take turns.
-        const sim = useSim(), map = sim ? null : mapPid(), wantLoad = effort && (sim || (voice && voice.engine.solo));
-        turn++;
-        if (map && (!wantLoad || turn % 2)) {
-          let psi = null;
-          try { psi = ((await elm.readPid(map)) - air) * 0.145038; } catch (e) { if (lost(e)) throw e; }
-          if (!active()) return;
-          if (!useSim()) showBoost(psi);
+
+        const wanted = {}, range = voice && voice.engine.twoStep;
+        const want = (id, every) => { if (can[id] || id === 'volts' || id === 'light') wanted[id] = Math.min(every, wanted[id] || 99); };
+        want(0x0B, 0.2);
+        if (useSim() || (voice && voice.engine.solo)) want(0x04, 0.25);
+        if (useSim() && page !== 'dash') delete wanted[0x0B];
+        if (range && rpm >= range[0] && rpm <= range[1]) want(0x0D, 1);
+        if (page === 'dash') {
+          want(0x0D, 0.3); want('light', 30);
+          for (const id of dash.needs()) { want(id, id === 0x11 || id === 0x04 ? 0.5 : 3); }
+          if (useSim()) delete wanted[0x0B];
         }
-        if (wantLoad && turn % 2 === 0) {
-          try { load = await elm.readPid(effort); } catch (e) { if (lost(e)) throw e; load = null; }
-          if (!active()) return;
-        }
-        if (useSim()) { model.step(rpm, now / 1000, effort ? load : null); showBoost(rpm < 300 ? 0 : model.boost * 15); }
-        if (!voice) continue;
-        const range = voice.engine.twoStep;
-        if (range && speed && rpm >= range[0] && rpm <= range[1] && now - checked > 1000) {
-          checked = now;
-          try { parked = (await elm.readPid(speed)) < 3; } catch (e) { if (lost(e)) throw e; parked = false; }
+        let next = null, most = -1;
+        for (const id in wanted) { const due = read[id] == null ? 1e9 : (now - read[id]) / 1000 / wanted[id]; if (due > most) { most = due; next = id; } }
+        if (next != null && most >= 0.5) {
+          read[next] = now;
+          try { vals[next] = await get(next); } catch (e) { if (lost(e)) throw e; vals[next] = null; }
           if (!active()) return;
         }
+
+        const kmh = vals[0x0D], load = can[0x04] ? vals[0x04] : null;
+        if (useSim()) { model.step(rpm, now / 1000, load); showBoost(rpm < 300 ? 0 : model.boost * 15); }
+        else if (vals[0x0B] !== undefined) showBoost(vals[0x0B] == null ? null : (vals[0x0B] - air) * 0.145038);
+        if (page === 'dash') {
+          dash.speed(kmh); dash.values(vals); dash.warn(vals.light);
+        }
+        // Two-step only when stopped. A car that can't report speed is treated as stopped.
+        const parked = !can[0x0D] || (kmh != null && kmh < 3);
         if (voice) voice.set(rpm, Math.max(0.05, gap * 0.8), undefined, parked, load);
       } catch (e) {
         if (!active()) return;
-        if (++misses >= 3 || lost(e)) { showRpm(null); showBoost(null); hush(); slow = null; $('trend').textContent = lost(e) ? e.message : 'No RPM from the car. Is the engine on?'; }
-        if (lost(e)) return;
+        if (++misses >= 3 || lost(e)) {
+          showRpm(null); showBoost(null); dash.speed(null); dash.values({}); hush(); slow = null;
+          $('trend').textContent = lost(e) ? e.message : 'No RPM from the car. Is the engine on?';
+        }
+        if (lost(e)) { status(e.message); return; }
         await new Promise((r) => setTimeout(r, misses >= 3 ? 500 : 50));
       }
     }
   }
+
+  // ---- dashboard ----
+  const dash = new window.Dash($('dash'), (kind, v) => convert(kind, v));
+  const saved = (() => { try { return Number(localStorage.getItem('redline')); } catch (e) { return 0; } })();
+  if (saved >= 5500 && saved <= 9000) dash.redline = saved;
+  const labels = () => {
+    $('redline').textContent = 'Redline ' + dash.redline; $('dash-units').textContent = metric ? 'Use mph / °F' : 'Use km/h / °C';
+    $('dash-sound').textContent = 'Sound: ' + (voice ? document.querySelector('[data-engine=' + choice + ']').textContent.replace(' + two-step', '') : 'off');
+  };
+  $('redline').onclick = () => {
+    dash.redline = dash.redline >= 9000 ? 5500 : dash.redline + 500;
+    try { localStorage.setItem('redline', dash.redline); } catch (e) { /* not saved, still works */ }
+    dash.build(); labels();
+  };
+  $('dash-units').onclick = () => { $('units').onclick(); };
+  $('dash-sound').onclick = () => $('sound').onclick();
+  $('dash').onclick = (e) => { if (e.target.closest('#dash-boost')) $('boost-box').onclick(); };
+  const drive = (on) => () => { if (demoCar) demoCar.driving = on; };
+  $('drive').onpointerdown = drive(true);
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('drive').addEventListener(e, drive(false));
+  $('drive').oncontextmenu = (e) => e.preventDefault();
+  window.addEventListener('resize', () => { if (dash.wide !== (window.innerWidth > window.innerHeight)) dash.build(); });
+  function animate(run) {
+    let then = performance.now();
+    const step = (now) => { if (run !== liveRun || page !== 'dash') return; dash.frame(Math.min(0.1, Math.max(0, now - then) / 1000)); then = now; requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  const home = () => (window.innerWidth > window.innerHeight ? 'dash' : 'engine'); // stereo opens on the dash
 
   // ---- live data ----
   function convert(kind, v) {
@@ -284,7 +331,7 @@
     switch (kind) {
       case 'rpm': return [n(v), 'rpm'];
       case 'percent': return [n(v), '%'];
-      case 'volts': return [n(v, 2), 'V'];
+      case 'volts': return [n(v, 2).replace(/0$/, ''), 'V'];
       case 'degrees': return [n(v, 1), '°'];
       case 'flow': return [n(v, 1), 'g/s'];
       case 'seconds': return [Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0'), 'min'];
@@ -292,13 +339,14 @@
       case 'speed': return metric ? [n(v), 'km/h'] : [n(v * 0.621371), 'mph'];
       case 'distance': return metric ? [n(v), 'km'] : [n(v * 0.621371), 'mi'];
       case 'pressure': return metric ? [n(v), 'kPa'] : [n(v * 0.145038, 1), 'psi'];
+      case 'boost': return metric ? [n(v * 0.0689476, 2), 'bar'] : [n(v, 1), 'psi'];
       case 'fuelrate': return metric ? [n(v, 1), 'L/h'] : [n(v * 0.264172, 2), 'gal/h'];
     }
     return [String(v), ''];
   }
   let stats = {};
   const unitLabel = () => { $('units').textContent = metric ? 'Use °F / mph' : 'Use °C / km/h'; };
-  $('units').onclick = () => { metric = !metric; unitLabel(); for (const id in stats) paint(stats[id]); };
+  $('units').onclick = () => { metric = !metric; unitLabel(); for (const id in stats) if (stats[id].value != null) paint(stats[id]); dash.build(); labels(); };
   unitLabel();
 
   function paint(s) {

@@ -26,6 +26,11 @@
     <button id="practice" class="quiet wide">Try it with a pretend car</button>
   </section>
 
+  <section id="page-dash" hidden>
+    <svg id="dash" role="img" aria-label="Car dashboard"></svg>
+    <div id="dash-row"><button id="dash-sound" class="quiet">Sound: off</button><button id="redline" class="quiet"></button><button id="dash-units" class="quiet"></button><button id="drive" class="quiet" hidden>Hold to drive</button></div>
+  </section>
+
   <section id="page-engine" hidden>
     <div id="gauges">
       <div>
@@ -80,7 +85,7 @@
 </main>
 
 <nav id="tabs" hidden>
-  <button data-page="engine">Engine</button><button data-page="codes">Codes</button><button data-page="live">Live</button><button data-page="tests">Tests</button><button data-page="log">Log</button>
+  <button data-page="dash">Dash</button><button data-page="engine">Engine</button><button data-page="codes">Codes</button><button data-page="live">Live</button><button data-page="tests">Tests</button><button data-page="log">Log</button>
 </nav>
 
 <dialog id="confirm">
@@ -94,6 +99,7 @@
 <script src="codes.js"></script>
 <script src="demo.js"></script>
 <script src="sound.js"></script>
+<script src="dash.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

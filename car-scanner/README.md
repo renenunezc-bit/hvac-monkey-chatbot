@@ -13,6 +13,7 @@ Status: tested against a pretend car only. Not yet tried on a real phone, adapte
 |---|---|
 | `app/assets/elm.js` | Talks to the adapter, decodes answers |
 | `app/assets/sound.js` | Engine sound |
+| `app/assets/dash.js` | Analog dashboard |
 | `app/assets/demo.js` | Pretend car |
 | `app/assets/app.js` | Screens (phone and wide car-stereo layouts) |
 | `app/java/.../Link.java` | Bluetooth (LE first, then classic) |

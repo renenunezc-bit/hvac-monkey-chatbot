@@ -51,6 +51,7 @@ public class MainActivity extends Activity implements Link.Listener {
         web = new WebView(this);
         web.setBackgroundColor(0xFF14181C);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true); // remembers your redline
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
