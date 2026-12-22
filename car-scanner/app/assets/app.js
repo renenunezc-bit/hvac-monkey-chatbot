@@ -212,7 +212,8 @@
     const active = () => run === liveRun && elm;
     showRpm(null); $('trend').textContent = 'Waiting for the engine…';
     let slow = null, misses = 0, before = performance.now(), gap = 0.12, parked = true, checked = 0;
-    const speed = elm.livePids().find((p) => p.id === 0x0D);
+    const speed = elm.livePids().find((p) => p.id === 0x0D), effort = elm.livePids().find((p) => p.id === 0x04);
+    let load = null, turn = 0;
     while (active()) {
       try {
         const rpm = await elm.readRpm();
@@ -231,7 +232,12 @@
           try { parked = (await elm.readPid(speed)) < 3; } catch (e) { if (lost(e)) throw e; parked = false; }
           if (!active()) return;
         }
-        if (voice) voice.set(rpm, Math.max(0.05, gap * 0.8), undefined, parked);
+        // The turbo sound also needs engine load; ask every other pass to keep RPM quick.
+        if (voice.engine.solo && effort && turn++ % 2 === 0) {
+          try { load = await elm.readPid(effort); } catch (e) { if (lost(e)) throw e; load = null; }
+          if (!active()) return;
+        }
+        if (voice) voice.set(rpm, Math.max(0.05, gap * 0.8), undefined, parked, load);
       } catch (e) {
         if (!active()) return;
         if (++misses >= 3 || lost(e)) { showRpm(null); hush(); slow = null; $('trend').textContent = lost(e) ? e.message : 'No RPM from the car. Is the engine on?'; }
