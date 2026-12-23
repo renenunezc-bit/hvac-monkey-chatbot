@@ -203,7 +203,7 @@ function starHuntersSVG(state) {
   const members = order.map((mi, i) =>
     `<g class="idol idol-${i}" transform="translate(${place[i].x} ${place[i].y}) scale(${place[i].s})">${idolSVG(STAR_HUNTERS[mi], state, mi)}</g>`).join("");
   const zzz = sleeping
-    ? '<g class="zzz" fill="#fff" font-weight="900" font-family="system-ui,sans-serif"><text x="226" y="34" font-size="18">z</text><text x="242" y="20" font-size="24">z</text><text x="260" y="6" font-size="30">Z</text></g>'
+    ? '<g class="zzz" fill="#fff" font-weight="900" font-family="system-ui,sans-serif"><text x="226" y="50" font-size="18">z</text><text x="242" y="36" font-size="24">z</text><text x="260" y="22" font-size="30">Z</text></g>'
     : "";
   return `<svg viewBox="0 -16 290 230" xmlns="http://www.w3.org/2000/svg" class="unicorn-svg idols ${state}">${members}${zzz}</svg>`;
 }
@@ -213,3 +213,72 @@ function heroHTML(character, state, customSrc) {
   if (character === "custom" && customSrc) return `<div class="custom-pic unicorn-svg ${state}"><img src="${customSrc}" alt=""></div>`;
   return unicornSVG(state);
 }
+
+// ---------------------------------------------------------------------------
+// Dock icons
+// ---------------------------------------------------------------------------
+const ICONS = {
+  moon: '<svg viewBox="0 0 48 48"><path d="M30 6a18 18 0 1 0 12 30A16 16 0 0 1 30 6Z" fill="#fff3b0"/><circle cx="36" cy="12" r="2.5" fill="#fff"/><circle cx="42" cy="22" r="1.6" fill="#fff"/></svg>',
+  sun: '<svg viewBox="0 0 48 48"><g stroke="#ffd36e" stroke-width="4" stroke-linecap="round"><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4 4M35 35l4 4M9 39l4-4M35 13l4-4"/></g><circle cx="24" cy="24" r="10" fill="#ffd36e"/><path d="M19 25q5 5 10 0" stroke="#c2185b" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+  game: '<svg viewBox="0 0 48 48"><rect x="4" y="14" width="40" height="22" rx="11" fill="#c9b0ff"/><path d="M13 21v8M9 25h8" stroke="#3b1d4a" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="22" r="3" fill="#ff5fa2"/><circle cx="37" cy="28" r="3" fill="#3fd6b4"/></svg>',
+  music: '<svg viewBox="0 0 48 48"><path d="M18 34V10l22-4v24" stroke="#ff8fc8" stroke-width="4" fill="none" stroke-linejoin="round"/><ellipse cx="13" cy="35" rx="7" ry="5.5" fill="#ff8fc8"/><ellipse cx="35" cy="31" rx="7" ry="5.5" fill="#ff8fc8"/></svg>',
+  book: '<svg viewBox="0 0 48 48"><path d="M6 10q9-4 18 2q9-6 18-2v28q-9-4-18 2q-9-6-18-2Z" fill="#fff" stroke="#ff8fc8" stroke-width="3" stroke-linejoin="round"/><path d="M24 12v28" stroke="#ff8fc8" stroke-width="3"/><path d="M14 20l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" fill="#ffd36e"/></svg>',
+  home: '<svg viewBox="0 0 48 48"><path d="M6 24 24 8l18 16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 22v18h24V22" fill="#fff"/><rect x="20" y="29" width="8" height="11" rx="2" fill="#ff5fa2"/></svg>',
+};
+
+// ---------------------------------------------------------------------------
+// Grumbles: cute grumpy shadow monsters for the Monster Bop game (original)
+// ---------------------------------------------------------------------------
+function grumbleSVG(hue, bopped) {
+  const body = `hsl(${hue} 55% 38%)`, light = `hsl(${hue} 60% 55%)`;
+  const face = bopped
+    ? '<path d="M34 40 l8 8 M42 40 l-8 8 M58 40 l8 8 M66 40 l-8 8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="7" ry="5" fill="#2a1030"/>'
+    : '<ellipse cx="50" cy="44" rx="15" ry="16" fill="#fff"/><circle cx="52" cy="47" r="8" fill="#2a1030"/><circle cx="55" cy="43" r="2.5" fill="#fff"/>' +
+      '<path d="M34 28 l12 6 M66 28 l-12 6" stroke="#2a1030" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M38 68 q12 -8 24 0" stroke="#2a1030" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M44 66 l3 5 l3 -5" fill="#fff"/>';
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M28 22 L22 4 L38 16 Z M72 22 L78 4 L62 16 Z" fill="${light}"/>
+    <path d="M14 100 L14 50 Q14 14 50 14 Q86 14 86 50 L86 100 Z" fill="${body}"/>
+    <ellipse cx="36" cy="30" rx="10" ry="6" fill="${light}" opacity=".6"/>
+    ${face}</svg>`;
+}
+
+// ---------------------------------------------------------------------------
+// Stickers (20 to collect)
+// ---------------------------------------------------------------------------
+function star5(cx, cy, r, fill, stroke) {
+  let d = "";
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+    d += (i ? "L" : "M") + (cx + Math.cos(a) * rr).toFixed(1) + " " + (cy + Math.sin(a) * rr).toFixed(1);
+  }
+  return `<path d="${d}Z" fill="${fill}" stroke="${stroke || "none"}" stroke-width="3" stroke-linejoin="round"/>`;
+}
+function wrapSticker(inner, bg) {
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="47" fill="${bg}" stroke="#fff" stroke-width="5"/>${inner}</svg>`;
+}
+function cropSVG(svg, viewBox) { return svg.replace(/viewBox="[^"]*"/, `viewBox="${viewBox}"`); }
+
+const STICKERS = [
+  { name: "Gold Star", at: 3, draw: () => wrapSticker(star5(50, 52, 34, "#ffd36e", "#f2b84b"), "#fff6d6") },
+  { name: "Strawberry Squishy", at: 6, draw: () => wrapSticker(`<g transform="translate(12 10) scale(.76)">${squishySVG(SQUISHY_KINDS[0], false).replace(/<\/?svg[^>]*>/g, "")}</g>`, "#ffe1ee") },
+  { name: "Hana", at: 10, draw: () => wrapSticker(`<g transform="translate(4 2) scale(.77)">${idolSVG(STAR_HUNTERS[0], "awake", "s1")}</g>`, "#ffd1e8") },
+  { name: "Kitty Squishy", at: 15, draw: () => wrapSticker(`<g transform="translate(12 10) scale(.76)">${squishySVG(SQUISHY_KINDS[1], false).replace(/<\/?svg[^>]*>/g, "")}</g>`, "#fff0f7") },
+  { name: "Microphone", at: 20, draw: () => wrapSticker('<rect x="45" y="48" width="10" height="34" rx="5" fill="#6b4c9a"/><circle cx="50" cy="38" r="18" fill="#c9b0ff" stroke="#6b4c9a" stroke-width="4"/><path d="M38 34h24M38 42h24" stroke="#6b4c9a" stroke-width="3"/>', "#efe6ff") },
+  { name: "Seri", at: 26, draw: () => wrapSticker(`<g transform="translate(4 2) scale(.77)">${idolSVG(STAR_HUNTERS[1], "awake", "s2")}</g>`, "#d6fff3") },
+  { name: "Rainbow", at: 33, draw: () => wrapSticker(["#ff5fa2", "#ffd36e", "#7dffc4", "#8fd3ff", "#c79bff"].map((c, i) => `<path d="M${18 + i * 6} 66 A${32 - i * 6} ${32 - i * 6} 0 0 1 ${82 - i * 6} 66" stroke="${c}" stroke-width="6" fill="none"/>`).join("") + '<circle cx="22" cy="68" r="9" fill="#fff"/><circle cx="78" cy="68" r="9" fill="#fff"/>', "#e8f6ff") },
+  { name: "Bunny Squishy", at: 40, draw: () => wrapSticker(`<g transform="translate(12 14) scale(.76)">${squishySVG(SQUISHY_KINDS[2], false).replace(/<\/?svg[^>]*>/g, "")}</g>`, "#f1e9ff") },
+  { name: "Nari", at: 50, draw: () => wrapSticker(`<g transform="translate(4 2) scale(.77)">${idolSVG(STAR_HUNTERS[2], "awake", "s3")}</g>`, "#ece2ff") },
+  { name: "Glow Stick", at: 60, draw: () => wrapSticker('<rect x="42" y="14" width="16" height="64" rx="8" fill="#ff8fc8" transform="rotate(20 50 50)"/><rect x="45" y="18" width="10" height="30" rx="5" fill="#fff" opacity=".8" transform="rotate(20 50 50)"/>', "#3b1d4a") },
+  { name: "Unicorn", at: 72, draw: () => wrapSticker(`<g transform="translate(4 14) scale(.4)">${cropSVG(unicornSVG("awake"), "60 0 180 180").replace(/<svg[^>]*>|<\/svg>/g, "")}</g>`, "#fff0f7") },
+  { name: "Grumble", at: 85, draw: () => wrapSticker(`<g transform="translate(14 12) scale(.72)">${grumbleSVG(270, false).replace(/<\/?svg[^>]*>/g, "")}</g>`, "#e7dcff") },
+  { name: "Crown", at: 100, draw: () => wrapSticker('<path d="M20 70 L24 34 L38 50 L50 26 L62 50 L76 34 L80 70 Z" fill="#ffd36e" stroke="#f2b84b" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="58" r="6" fill="#ff5fa2"/><circle cx="32" cy="62" r="4" fill="#8fd3ff"/><circle cx="68" cy="62" r="4" fill="#7dffc4"/>', "#fff6d6") },
+  { name: "Cloud Squishy", at: 120, draw: () => wrapSticker(`<g transform="translate(12 12) scale(.76)">${squishySVG(SQUISHY_KINDS[4], false).replace(/<\/?svg[^>]*>/g, "")}</g>`, "#e3f6ff") },
+  { name: "Star Blade", at: 140, draw: () => wrapSticker('<rect x="46" y="34" width="8" height="54" rx="4" fill="#fff" stroke="#c9b0ff" stroke-width="2" transform="rotate(25 50 60)"/>' + star5(60, 28, 18, "#fff59d", "#fff"), "#2a1840") },
+  { name: "Sleepy Moon", at: 165, draw: () => wrapSticker('<path d="M60 18a32 32 0 1 0 22 48A28 28 0 0 1 60 18Z" fill="#fff3b0"/><path d="M42 54 q6 5 12 0" stroke="#3b1d4a" stroke-width="3" fill="none" stroke-linecap="round"/>' + star5(76, 26, 7, "#fff"), "#2a1f5c") },
+  { name: "Bun Squishy", at: 190, draw: () => wrapSticker(`<g transform="translate(12 14) scale(.76)">${squishySVG(SQUISHY_KINDS[3], false).replace(/<\/?svg[^>]*>/g, "")}</g>`, "#fff8e1") },
+  { name: "Trophy", at: 220, draw: () => wrapSticker('<path d="M32 22h36v14a18 18 0 0 1-36 0Z" fill="#ffd36e" stroke="#f2b84b" stroke-width="3"/><path d="M32 28h-8q0 14 10 14M68 28h8q0 14-10 14" stroke="#f2b84b" stroke-width="3" fill="none"/><rect x="45" y="54" width="10" height="12" fill="#f2b84b"/><rect x="34" y="66" width="32" height="10" rx="3" fill="#c79bff"/>', "#fff6d6") },
+  { name: "Star Hunters", at: 250, draw: () => wrapSticker(`<g transform="translate(6 18) scale(.3)">${starHuntersSVG("awake").replace(/<svg[^>]*>|<\/svg>/g, "")}</g>`, "#ffe1ee") },
+  { name: "Superstar Heart", at: 300, draw: () => wrapSticker('<path d="M50 82 C14 58 18 26 36 24 C44 23 48 28 50 34 C52 28 56 23 64 24 C82 26 86 58 50 82Z" fill="#ff5fa2" stroke="#fff" stroke-width="3"/>' + star5(50, 48, 12, "#fff59d"), "#ffd1e8") },
+];

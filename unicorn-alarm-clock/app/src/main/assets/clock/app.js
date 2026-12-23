@@ -214,18 +214,10 @@ window.onAlarmStopped = function () {
   document.getElementById("ring").classList.add("hidden");
 };
 
-document.getElementById("btnUp").addEventListener("click", () => {
-  native.stopAlarm();
-  document.getElementById("ring").classList.add("hidden");
-  const party = document.getElementById("party");
-  document.getElementById("partyText").textContent = pick(PARTY_TEXT);
-  party.classList.remove("hidden");
-  confetti(80);
-  setTimeout(() => party.classList.add("hidden"), 4500);
-  tick();
-});
+document.getElementById("btnUp").addEventListener("click", () => finishWake()); // features.js
 
 document.getElementById("btnSnooze").addEventListener("click", () => {
+  noteSnooze(); // features.js
   native.snooze();
   document.getElementById("ring").classList.add("hidden");
   tick();

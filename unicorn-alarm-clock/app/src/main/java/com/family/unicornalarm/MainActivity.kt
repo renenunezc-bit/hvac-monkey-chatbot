@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import android.util.Base64
 import android.view.View
 import android.view.WindowManager
@@ -17,6 +18,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 
 /**
  * Full-screen clock. The look and feel lives in assets/clock (HTML/CSS/JS);
@@ -24,6 +26,8 @@ import java.io.File
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +50,15 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "Android")
         setContentView(web)
         web.loadUrl("file:///android_asset/clock/index.html")
+
+        tts = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                tts?.language = Locale.getDefault()
+                tts?.setPitch(1.15f)
+                tts?.setSpeechRate(0.95f)
+            }
+        }
 
         AlarmSound.onAutoStop = { js("window.onAlarmStopped && window.onAlarmStopped()") }
         AlarmScheduler.schedule(this)
@@ -70,6 +83,11 @@ class MainActivity : Activity() {
         AlarmScheduler.schedule(this) // line up tomorrow's alarm right away
         setBrightness(1f)
         js("window.onAlarmRing && window.onAlarmRing()")
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -162,6 +180,17 @@ class MainActivity : Activity() {
         @JavascriptInterface fun snooze() = runOnUiThread {
             AlarmSound.stop()
             AlarmScheduler.snooze(this@MainActivity)
+        }
+
+        @JavascriptInterface fun getState(): String? = AlarmScheduler.prefs(this@MainActivity).getString("state", null)
+
+        @JavascriptInterface fun saveState(json: String) {
+            AlarmScheduler.prefs(this@MainActivity).edit().putString("state", json).apply()
+        }
+
+        /** Talking clock: speaks over the alarm sound if it is still playing. */
+        @JavascriptInterface fun speak(text: String) = runOnUiThread {
+            if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "clock")
         }
 
         @JavascriptInterface fun getPicture(): String {

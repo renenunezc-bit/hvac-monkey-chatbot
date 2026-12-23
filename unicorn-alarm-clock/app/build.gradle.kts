@@ -12,8 +12,8 @@ android {
         minSdk = 26
         // The Echo Show LineageOS ROM is Android 11 (API 30).
         targetSdk = 30
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "2.0"
     }
 
     // Fixed debug key kept in the repo so every build can install over the previous one.
