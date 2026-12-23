@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:">
+<title>Car Scanner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div><h1>Car Scanner</h1><p id="status" role="status">Not connected</p></div>
+  <button id="disconnect" class="quiet" hidden>Disconnect</button>
+</header>
+<p id="demo" hidden>Practice mode: these are made-up readings, not your car.</p>
+
+<main>
+  <section id="page-connect">
+    <ol class="steps">
+      <li>Push the adapter into the port under the dash.</li>
+      <li>Turn the ignition to ON.</li>
+      <li>Find the adapter below and tap it.</li>
+    </ol>
+    <button id="search" class="main">Find my adapter</button>
+    <div id="devices" class="list"></div>
+    <button id="practice" class="quiet wide">Try it with a pretend car</button>
+  </section>
+
+  <section id="page-dash" hidden>
+    <svg id="dash" role="img" aria-label="Car dashboard"></svg>
+    <div id="dash-row"><button id="dash-sound" class="quiet">Sound: off</button><button id="redline" class="quiet"></button><button id="dash-units" class="quiet"></button><button id="drive" class="quiet" hidden>Hold to drive</button></div>
+  </section>
+
+  <section id="page-engine" hidden>
+    <div id="gauges">
+      <div>
+        <div class="gauge">
+          <svg viewBox="0 0 200 128" aria-hidden="true"><path class="track" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path class="red" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path id="arc" class="arc" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/></svg>
+          <div class="readout"><b id="rpm">–</b><span>rpm</span></div>
+        </div>
+        <p id="trend"> </p>
+      </div>
+      <button id="boost-box">
+        <div class="gauge">
+          <svg viewBox="0 0 200 128" aria-hidden="true"><path class="track" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path id="boost-arc" class="arc" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/><path class="zero" pathLength="100" d="M16,112 A84,84 0 0 1 184,112"/></svg>
+          <div class="readout"><b id="boost">–</b><span id="boost-unit">psi boost</span></div>
+        </div>
+        <p id="boost-kind"> </p>
+      </button>
+    </div>
+    <div id="controls">
+    <button id="sound" class="main" aria-pressed="false">Start engine sound</button>
+    <div class="pick" role="group" aria-label="Engine sound"><button data-engine="f40">Ferrari F40</button><button data-engine="v12">Ferrari V12</button><button data-engine="civic">Civic turbo</button><button data-engine="ls">LS V8</button><button data-engine="lsturbo">LS V8 turbo</button><button data-engine="turbo">Turbo only + two-step</button></div>
+    </div>
+    <button id="output" class="quiet wide"></button>
+    <div id="pedals" hidden><button class="quiet wide" data-gas="6100">Hold to rev the pretend car</button><button class="quiet wide" data-gas="2050">Hold at 2,000 rpm (two-step)</button></div>
+    <p id="engine-note">Set this up while parked. Turn up the media volume. With Android Auto, pick Android Auto as the source on the car stereo.</p>
+  </section>
+
+  <section id="page-codes" hidden>
+    <button id="read" class="main">Read codes</button>
+    <div id="results"></div>
+    <div id="after-read" hidden>
+      <button id="share" class="quiet wide">Share this report</button>
+      <button id="clear" class="danger wide">Clear codes</button>
+    </div>
+  </section>
+
+  <section id="page-live" hidden>
+    <div class="row"><p id="live-note">Reading…</p><button id="units" class="quiet"></button></div>
+    <div id="tiles"></div>
+  </section>
+
+  <section id="page-tests" hidden>
+    <h2>Can this adapter run component tests?</h2>
+    <p>Turning on a fan or relay takes commands specific to your make and model. This version doesn't send any. This check asks the adapter which advanced commands it understands. It sends nothing to the car.</p>
+    <button id="check" class="main">Check my adapter</button>
+    <div id="check-results" class="list"></div>
+  </section>
+
+  <section id="page-log" hidden>
+    <p>Everything sent to and received from the adapter. If something doesn't work, share this. It can include your VIN.</p>
+    <button id="share-log" class="quiet wide">Share the log</button>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<nav id="tabs" hidden>
+  <button data-page="dash">Dash</button><button data-page="engine">Engine</button><button data-page="codes">Codes</button><button data-page="live">Live</button><button data-page="tests">Tests</button><button data-page="log">Log</button>
+</nav>
+
+<dialog id="confirm">
+  <h2>Clear codes?</h2>
+  <p>This turns off the check engine light and erases the saved readings and emissions self-test results. It doesn't fix the problem, and the car may not pass a smog check until it has been driven for a while.</p>
+  <p><strong>Engine off, ignition ON.</strong></p>
+  <button id="confirm-yes" class="danger wide">Clear codes</button>
+  <button id="confirm-no" class="quiet wide">Keep them</button>
+</dialog>
+<script src="elm.js"></script>
+<script src="codes.js"></script>
+<script src="demo.js"></script>
+<script src="sound.js"></script>
+<script src="dash.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
