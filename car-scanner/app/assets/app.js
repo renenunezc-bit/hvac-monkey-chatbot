@@ -193,10 +193,10 @@
   try { output = OUTPUTS[localStorage.getItem('output')] ? localStorage.getItem('output') : 'auto'; } catch (e) { /* keep the default */ }
   const wantCar = () => !!native && (output === 'car' || (output === 'auto' && native.androidAuto()));
   const showOutput = () => { $('output').textContent = 'Sound output: ' + OUTPUTS[output]; };
-  function toPhone(e) {
+  function toPhone(floats) {
     if (!carPath || !voice) return;
-    const input = e.inputBuffer.getChannelData(0), pcm = new Int16Array(input.length);
-    for (let i = 0; i < input.length; i++) pcm[i] = Math.max(-1, Math.min(1, input[i])) * 32767;
+    const pcm = new Int16Array(floats.length);
+    for (let i = 0; i < floats.length; i++) pcm[i] = Math.max(-1, Math.min(1, floats[i])) * 32767;
     native.soundData(btoa(String.fromCharCode.apply(null, new Uint8Array(pcm.buffer))));
   }
   function soundOff() {
@@ -205,11 +205,16 @@
     $('sound').setAttribute('aria-pressed', 'false'); $('sound').textContent = 'Start engine sound'; labels();
   }
   function soundOn() {
-    if (voice) voice.stop(); else muted = false;
     audio = audio || new AudioContext({ latencyHint: 'interactive' });
     audio.resume();
-    carPath = wantCar();
-    if (carPath && !pipe) { pipe = audio.createScriptProcessor(2048, 1, 1); pipe.onaudioprocess = toPhone; pipe.connect(audio.destination); }
+    const car = wantCar();
+    if (car && !pipe) {
+      pipe = audio.createScriptProcessor(4096, 1, 1); // big pieces, so a busy screen doesn't cause clicks
+      pipe.onaudioprocess = (e) => toPhone(e.inputBuffer.getChannelData(0));
+      pipe.connect(audio.destination); // keeps it running; it plays nothing itself
+    }
+    if (voice) voice.stop(); else muted = false;
+    carPath = car;
     if (native) native.soundStart(carPath, audio.sampleRate);
     voice = new window.Sound.EngineSound(audio, choice, carPath ? pipe : audio.destination);
     if (muted) voice.mute(true);

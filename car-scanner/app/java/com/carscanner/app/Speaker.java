@@ -62,7 +62,7 @@ class Speaker implements AudioManager.OnAudioFocusChangeListener {
                 + ", volume " + manager.getStreamVolume(AudioManager.STREAM_MUSIC) + "/" + manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
         if (!carPath) return;
         int smallest = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        int bytes = Math.max(smallest, rate / 5 * 2); // a fifth of a second
+        int bytes = Math.max(smallest, rate / 4 * 2); // a quarter second, to ride out short delays
         try {
             track = new AudioTrack(
                     new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
