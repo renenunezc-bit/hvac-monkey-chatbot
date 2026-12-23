@@ -262,7 +262,7 @@
         const wanted = {}, range = voice && voice.engine.twoStep;
         const want = (id, every) => { if (can[id] || id === 'volts' || id === 'light') wanted[id] = Math.min(every, wanted[id] || 99); };
         want(0x0B, 0.2);
-        if (useSim() || (voice && voice.engine.solo)) want(0x04, 0.25);
+        if (useSim() || (voice && voice.engine.boostFrom)) want(0x04, 0.25);
         if (useSim() && page !== 'dash') delete wanted[0x0B];
         if (range && rpm >= range[0] && rpm <= range[1]) want(0x0D, 1);
         if (page === 'dash') {
