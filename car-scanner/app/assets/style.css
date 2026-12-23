@@ -41,7 +41,7 @@ header > * + *,.row > * + *,.item > * + * { margin-left:12px; }
   #gauges { grid-gap:24px; max-width:900px; margin:0 auto; } .gauge { max-width:none; width:auto; } .gauge svg { height:calc(100vh - 345px); min-height:130px; max-height:380px; }
   #gauges .readout b { font-size:44px; font-size:clamp(36px,10vh,96px); } #trend { margin:0; font-size:18px; } #controls { display:flex; } #sound { width:auto; flex:0 0 200px; min-height:52px; margin-right:8px; }
   .pick { flex:1; margin:0; grid-template-columns:repeat(6,1fr); } .pick button { padding:6px; line-height:1.15; min-height:52px; }
-  #pedals { display:flex; } #pedals button { flex:1; width:auto; min-height:52px; margin-top:8px; } #pedals button + button { margin-left:8px; } #engine-note { display:none; }
+  #pedals { display:flex; } #pedals button { flex:1; width:auto; min-height:52px; margin-top:8px; } #pedals button + button { margin-left:8px; } #engine-note,#output { display:none; }
 }
 
 body.dash { background:#060607; } body.dash main { padding:6px 10px; overflow:hidden; } #page-dash { max-width:none; height:100%; display:flex; flex-direction:column; }

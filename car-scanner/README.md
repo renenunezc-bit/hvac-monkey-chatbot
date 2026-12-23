@@ -16,6 +16,7 @@ Status: tested against a pretend car only. Not yet tried on a real phone, adapte
 | `app/assets/dash.js` | Analog dashboard |
 | `app/assets/demo.js` | Pretend car |
 | `app/assets/app.js` | Screens (phone and wide car-stereo layouts) |
+| `app/java/.../Speaker.java`, `SoundService.java` | Sends the sound out as music (Android Auto, screen off) |
 | `app/java/.../Link.java` | Bluetooth (LE first, then classic) |
 
 Needs Android 8 or newer. Works on Android car stereos; not on Linux/CarPlay-only units.

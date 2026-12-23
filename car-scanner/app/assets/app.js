@@ -84,6 +84,7 @@
     if (type === 'device') addDevice(JSON.parse(data));
     else if (type === 'status') { if (!elm) status(data); }
     else if (type === 'log') log('*', data);
+    else if (type === 'mute') { muted = !!data; if (voice) voice.mute(muted); }
     else if (type === 'connected') begin({ write: (t) => native.write(t) }, pending);
     else if (type === 'data') { if (elm && !demo) elm.receive(data); }
     else if (type === 'closed') { if (!demo) end(data); }
@@ -185,24 +186,48 @@
   // ---- engine screen: RPM and sound ----
   let audio = null, voice = null, choice = 'f40', demoCar = null;
   const hush = () => { if (voice) voice.quiet(); };
+  // Where the sound plays. 'car' hands it to the phone as an ordinary music stream, which
+  // Android Auto can pick up; 'phone' plays it directly, with less delay.
+  const OUTPUTS = { auto: 'Automatic', car: 'Android Auto', phone: 'Phone' };
+  let output = 'auto', carPath = false, pipe = null, muted = false;
+  try { output = OUTPUTS[localStorage.getItem('output')] ? localStorage.getItem('output') : 'auto'; } catch (e) { /* keep the default */ }
+  const wantCar = () => !!native && (output === 'car' || (output === 'auto' && native.androidAuto()));
+  const showOutput = () => { $('output').textContent = 'Sound output: ' + OUTPUTS[output]; };
+  function toPhone(e) {
+    if (!carPath || !voice) return;
+    const input = e.inputBuffer.getChannelData(0), pcm = new Int16Array(input.length);
+    for (let i = 0; i < input.length; i++) pcm[i] = Math.max(-1, Math.min(1, input[i])) * 32767;
+    native.soundData(btoa(String.fromCharCode.apply(null, new Uint8Array(pcm.buffer))));
+  }
   function soundOff() {
-    if (voice) { voice.stop(); voice = null; }
+    if (voice) { voice.stop(); voice = null; if (native) native.soundStop(); }
     if (audio) audio.suspend();
     $('sound').setAttribute('aria-pressed', 'false'); $('sound').textContent = 'Start engine sound'; labels();
   }
   function soundOn() {
-    if (voice) voice.stop();
+    if (voice) voice.stop(); else muted = false;
     audio = audio || new AudioContext({ latencyHint: 'interactive' });
     audio.resume();
-    voice = new window.Sound.EngineSound(audio, choice);
+    carPath = wantCar();
+    if (carPath && !pipe) { pipe = audio.createScriptProcessor(2048, 1, 1); pipe.onaudioprocess = toPhone; pipe.connect(audio.destination); }
+    if (native) native.soundStart(carPath, audio.sampleRate);
+    voice = new window.Sound.EngineSound(audio, choice, carPath ? pipe : audio.destination);
+    if (muted) voice.mute(true);
     $('sound').setAttribute('aria-pressed', 'true'); $('sound').textContent = 'Stop engine sound'; labels();
   }
+  $('output').onclick = () => {
+    const all = Object.keys(OUTPUTS); output = all[(all.indexOf(output) + 1) % all.length];
+    try { localStorage.setItem('output', output); } catch (e) { /* not saved, still works */ }
+    showOutput(); if (voice) soundOn();
+  };
+  showOutput();
+  setInterval(() => { if (voice && wantCar() !== carPath) soundOn(); }, 3000); // Android Auto came or went
   $('sound').onclick = () => (voice ? soundOff() : soundOn());
   const picks = document.querySelectorAll('[data-engine]');
   const markPick = () => picks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.engine === choice)));
   picks.forEach((b) => { b.onclick = () => { choice = b.dataset.engine; markPick(); if (voice) soundOn(); }; });
   markPick();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) soundOff(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !native) soundOff(); }); // the app keeps playing in the background
   for (const b of document.querySelectorAll('[data-gas]')) {
     const press = (rpm) => () => { if (demoCar) demoCar.gas = rpm; };
     b.onpointerdown = press(Number(b.dataset.gas));

@@ -42,12 +42,19 @@ public class MainActivity extends Activity implements Link.Listener {
     private boolean receiverOn;
     private boolean locationOff;
     private Link link;
+    private Speaker speaker;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         bluetooth = ((BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE)).getAdapter();
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        speaker = new Speaker(this, new Speaker.Listener() {
+            @Override public void onSpeaker(final String type, final String data) {
+                main.post(new Runnable() { @Override public void run() { tell(type, data); } });
+            }
+        });
         web = new WebView(this);
         web.setBackgroundColor(0xFF14181C);
         web.getSettings().setJavaScriptEnabled(true);
@@ -61,6 +68,7 @@ public class MainActivity extends Activity implements Link.Listener {
     protected void onDestroy() {
         stopSearch();
         closeLink();
+        speaker.stop();
         web.destroy();
         web = null;
         super.onDestroy();
@@ -89,6 +97,10 @@ public class MainActivity extends Activity implements Link.Listener {
         @JavascriptInterface public void disconnect() {
             main.post(new Runnable() { @Override public void run() { closeLink(); } });
         }
+        @JavascriptInterface public boolean androidAuto() { return speaker.androidAuto(); }
+        @JavascriptInterface public void soundStart(boolean carPath, int rate) { speaker.start(carPath, rate); }
+        @JavascriptInterface public void soundData(String base64) { speaker.write(base64); }
+        @JavascriptInterface public void soundStop() { speaker.stop(); }
         @JavascriptInterface public void share(final String text) {
             main.post(new Runnable() { @Override public void run() {
                 Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);

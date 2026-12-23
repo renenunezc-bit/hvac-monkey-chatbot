@@ -76,7 +76,7 @@
   }
 
   class EngineSound {
-    constructor(ctx, key) {
+    constructor(ctx, key, out = ctx.destination) {
       const e = this.engine = ENGINES[key]; this.ctx = ctx; this.last = 0; this.pull = 0;
       const gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
       const filter = (type, f, q, db) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (db) n.gain.value = db; return n; };
@@ -103,7 +103,7 @@
       if (e.twoStep) { this.pops = loop(drawPops(ctx.sampleRate)); this.popGain = gain(0); this.pops.connect(this.popGain).connect(limiter); }
       this.whistle = ctx.createOscillator(); this.whistleGain = gain(0); this.whistle.start();
       this.whistle.connect(this.whistleGain).connect(this.out);
-      this.out.connect(limiter).connect(this.master).connect(ctx.destination);
+      this.out.connect(limiter).connect(this.master).connect(out);
     }
     // Turbo with no engine under it, plus the two-step.
     setTurbo(rpm, when, parked, load) {
@@ -161,6 +161,7 @@
       this.popping = on; this.popGain.gain.setTargetAtTime(on ? 0.9 : 0, when, 0.02);
       if (!on) this.heldSince = null;
     }
+    mute(on) { this.master.gain.setTargetAtTime(on ? 0 : 0.55, this.ctx.currentTime, 0.05); }
     quiet() { this.last = this.boost = 0; this.model.reset(); this.twoStep(false, this.ctx.currentTime); this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1); }
     stop() { for (const n of [this.main, this.noise, this.whistle, this.pops]) if (n) n.stop(); this.master.disconnect(); }
   }
