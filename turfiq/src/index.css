@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow/700.css';
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/barlow-condensed/700.css';
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-num: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --color-bg: var(--bg); --color-card: var(--card); --color-sunk: var(--sunk); --color-line: var(--line);
+  --color-ink: var(--ink); --color-soft: var(--soft); --color-forest: var(--forest); --color-turf: var(--turf); --color-turfink: var(--turfink);
+  --color-water: var(--water); --color-warn: var(--warn); --color-crit: var(--crit); --color-warnbg: var(--warnbg); --color-critbg: var(--critbg); --color-waterbg: var(--waterbg); --color-turfbg: var(--turfbg);
+}
+:root { --bg: #f2f5ef; --card: #fff; --sunk: #e8ede4; --line: #ccd6c8; --ink: #1d2622; --soft: #4a574f; --forest: #12382a; --turf: #2b8a45; --turfink: #1c6a32; --water: #1769c2; --warn: #a84a00; --crit: #b3201d; --warnbg: #fdeedd; --critbg: #fbe4e2; --waterbg: #e3eefa; --turfbg: #e0f1e2; --c1: #1769c2; --c2: #c85a00; color-scheme: light }
+.dark { --bg: #0e1512; --card: #18211d; --sunk: #222d28; --line: #35423b; --ink: #eef3ee; --soft: #aebbb2; --forest: #12382a; --turf: #35a853; --turfink: #7fd694; --water: #7db4f2; --warn: #f5a55c; --crit: #ff8f87; --warnbg: #3a2612; --critbg: #40191a; --waterbg: #15283d; --turfbg: #17321f; --c1: #4a94e8; --c2: #d9701a; color-scheme: dark }
+@layer base {
+  html { -webkit-text-size-adjust: 100% }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.45; overflow-x: hidden }
+  button, a, select, input { touch-action: manipulation } button { cursor: pointer }
+  :focus-visible { outline: 3px solid var(--water); outline-offset: 2px }
+  h1, h2, h3 { text-wrap: balance } p { text-wrap: pretty }
+}
+@layer components {
+  .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.005em }
+  .inp { width: 100%; min-height: 46px; border: 1.5px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; color: var(--ink) }
+  textarea.inp { min-height: 80px }
+  .stripes { background-image: repeating-linear-gradient(100deg, rgb(255 255 255 / .055) 0 46px, transparent 46px 92px) }
+  .scroll { scrollbar-width: none } .scroll::-webkit-scrollbar { display: none }
+}
+.leaflet-container { font: inherit; background: var(--sunk); z-index: 0 }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }

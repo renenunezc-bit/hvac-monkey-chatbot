@@ -1,0 +1,3 @@
+project_id = "turfiq"
+[functions.daily-briefing]
+verify_jwt = false # checked with CRON_SECRET inside the function
