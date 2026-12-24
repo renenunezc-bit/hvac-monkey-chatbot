@@ -1,0 +1,29 @@
+import { useState } from 'react'
+import { SPECIES, SPECIES_LIST } from '../data/species'
+import { plantingWindow, rankSeed, seedCalc, type SeedNeeds } from '../engine/seed'
+import type { SpeciesId } from '../engine/types'
+import { useT } from '../lib/prefs'
+import type { FieldView } from '../lib/store'
+import { Card, Grid, Note, Num, Rows, Sel, Table, Tag } from '../ui/kit'
+import { speciesOptions } from '../ui/shared'
+
+export default function Seeds({ v }: { v: FieldView }) {
+  const { t, r, u } = useT(), f = v.field, warm = SPECIES[f.species].season === 'warm', soilF = v.wx?.daily.find((d) => d.date === v.today)?.soil ?? null
+  const [n, setN] = useState<SeedNeeds>({ goal: warm ? 'overseed' : 'repair', existing: f.species, use: f.use === 'athletic' ? 'athletic' : 'lawn', sun: f.sun, water: 'normal', soilF, date: v.today, climate: 'hot' })
+  const set = (p: Partial<SeedNeeds>) => setN({ ...n, ...p }), rank = rankSeed({ ...n, soilF }), top = rank[0], over = n.goal === 'overseed'
+  const [pick, setPick] = useState<SpeciesId>(top.sp.id), sp = SPECIES[pick], range = (over ? sp.seedOver : sp.seedNew) ?? sp.seedNew, [rate, setRate] = useState<number>(), [area, setArea] = useState<number | undefined>(f.sqft), [bag, setBag] = useState<number | undefined>(50), [price, setPrice] = useState<number>()
+  const use = rate ?? (range ? (range[0] + range[1]) / 2 : 0), calc = range && area ? seedCalc(use, area, bag ?? 0, price) : null
+  const R = (x: [number, number] | null, unit = '') => (x ? `${x[0]}-${x[1]}${unit}` : '--')
+  return <>
+    <Card title={t('What do you need?')}><Grid>
+      <Sel label={t('Goal')} value={n.goal} onChange={(goal) => set({ goal })} options={[['overseed', t('Overseed for the season')], ['repair', t('Repair or thicken')], ['new', t('New turf')]]} />{n.goal !== 'new' && <Sel label={t('Existing turf')} value={n.existing} onChange={(existing) => set({ existing })} options={speciesOptions(t)} />}
+      <Sel label={t('Use')} value={n.use} onChange={(x) => set({ use: x })} options={[['athletic', t('Sports and heavy traffic')], ['lawn', t('Lawn')], ['low', t('Low input')]]} /><Sel label={t('Climate')} value={n.climate} onChange={(climate) => set({ climate })} options={[['hot', t('Hot inland (Central Valley, desert)')], ['coastal', t('Mild coast')], ['cold', t('Cold winter')], ['humid', t('Hot and humid')]]} />
+      <Sel label={t('Sun')} value={n.sun} onChange={(sun) => set({ sun })} options={[['full', t('Full sun')], ['partial', t('Partial shade')], ['shade', t('Mostly shade')]]} /><Sel label={t('Water')} value={n.water} onChange={(water) => set({ water })} options={[['normal', t('Normal supply')], ['low', t('Limited water')]]} /></Grid></Card>
+    <Card title={t('Best match: {s}', { s: { t: top.sp.name } })}><p>{t(top.sp.summary)}</p><ul className="mt-3 flex flex-wrap gap-2">{top.pros.map((p, i) => <li key={i}><Tag tone="ok"><span className="whitespace-normal">{r(p)}</span></Tag></li>)}{top.cons.map((p, i) => <li key={i}><Tag tone="warn"><span className="whitespace-normal">{r(p)}</span></Tag></li>)}</ul>
+      <h3 className="mb-1 mt-5 font-bold">{t('Next best')}</h3><ul className="divide-y divide-line">{rank.slice(1, 4).map((x) => <li key={x.sp.id} className="py-2"><b>{t(x.sp.name)}</b><span className="block text-[15px] text-soft">{[...x.cons, ...x.pros].slice(0, 2).map(r).join('. ')}</span></li>)}</ul></Card>
+    <Card title={t('Seed calculator')}><Grid><Sel label={t('Grass')} value={pick} onChange={(x) => { setPick(x); setRate(undefined) }} options={speciesOptions(t)} /><Num label={t('Area')} unit="sqft" d={0} value={area} onChange={setArea} />{range && <><Num label={t('Rate (lb per 1,000 sq ft)')} value={use} onChange={setRate} hint={t('Usual range {a} to {b}', { a: range[0], b: range[1] })} /><Num label={t('Bag weight')} unit="lb" value={bag} onChange={setBag} /><Num label={t('Price per bag ($)')} value={price} onChange={setPrice} /></>}</Grid>
+      {calc ? <div className="mt-4"><Rows rows={[[t('Per 1,000 sq ft'), u(use, 'lb', 1)], [t('Total seed'), <b className="num text-2xl">{u(calc.total, 'lb', 0)}</b>], [t('Bags'), calc.bags || '--'], [t('Estimated cost'), calc.cost != null ? u(calc.cost, 'usd') : t('Enter a bag price')], [t('How to apply'), over ? t('Broadcast spreader, two directions, then drag') : t('Drop spreader or slit seeder, two directions, then roll')], [t('Planting window'), r(plantingWindow(sp, over && warm, f.lat, f.lon))]]} />{range && (use > range[1] * 1.5 || use < range[0] * 0.6) && <Note tone="warn" className="mt-3">{t('This rate is outside the usual range.')}</Note>}</div> : <Note tone="warn" className="mt-4">{t('{s} cannot be grown from seed. Use: {p}.', { s: { t: sp.name }, p: { t: sp.propagation } })}</Note>}</Card>
+    <Card title={t('{s} varieties', { s: { t: sp.name } })}><ul className="space-y-2">{sp.varieties.map((x) => <li key={x.name} className="flex flex-wrap items-center gap-2"><span className="font-medium">{t(x.name)}</span><Tag tone={x.form === 'seed' ? 'ok' : 'info'}>{x.form === 'seed' ? t('Seed') : t('Sod, sprigs or plugs')}</Tag></li>)}</ul><p className="mt-3 text-[14px] text-soft">{t(sp.overseedInto)}</p></Card>
+    <Card title={t('Compare grasses')}><Table caption={t('Compare grasses')} head={[t('Grass'), t('Days to sprout'), t('Ideal soil'), t('Heat'), t('Cold'), t('Drought'), t('Traffic'), t('Recovery'), t('Disease'), t('Water use'), t('Upkeep'), t('Mow height'), t('Start from'), t('Seed cost')]} rows={SPECIES_LIST.map((s) => [t(s.name), R(s.germDays), `${u(s.soilOpt[0], 'F')} - ${u(s.soilOpt[1], 'F')}`, s.heat, s.cold, s.drought, s.traffic, s.recovery, s.disease, s.water, s.upkeep, `${u(s.mow[0], 'in')} - ${u(s.mow[1], 'in')}`, t(s.propagation), t(s.costNote)])} /><p className="mt-3 text-[14px] text-soft">{t('Ratings run from 1 (low) to 5 (high) and are for comparison only. Confirm varieties with current NTEP trials and your seed supplier.')}</p></Card>
+  </>
+}
